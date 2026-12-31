@@ -27,3 +27,41 @@ test('F4 landscape 5x4 and 20 cards per sheet, no blank final sheet',()=>{
  }
  assert.equal(MKS_ID,'lt-mks-f4-native-v42');
 });
+
+
+test('Unlimited/empty limits are omitted independently and finite limits remain',()=>{
+ const cases=[
+  [null,null,false,false],
+  [undefined,undefined,false,false],
+  [0,0,false,false],
+  ['0','0',false,false],
+  [4,null,true,false],
+  [null,1073741824,false,true],
+  [4,1073741824,true,true]
+ ];
+ for(const [usageDuration,usageQuota,duration,quota] of cases){
+  const v=admin({profile:{...profile,usageDuration,usageQuota}});
+  const html=printDocument([v],{},()=>image);
+  assert.equal(html.includes('<div>DURASI:'),duration);
+  assert.equal(html.includes('<div>KUOTA:'),quota);
+  assert.doesNotMatch(html,/UNLIMITED/);
+  assert.match(html,/MASA AKTIF: 1 HARI/);
+ }
+});
+
+test('wordmark beside logo, agent appears only in footer; stable colors across roles',()=>{
+ const id='agent-toger';
+ const a=admin({agent:{id,name:'Toger'}});
+ const b=normalize({id:'b',code:'DEMO-2',profileName:'Paket 5K',sellingPrice:5000,validity:'1 DAYS'},'agent',[],{id,name:'Toger'});
+ const html=printDocument([a],{logo:image},()=>image);
+ const html2=printDocument([b],{},()=>image);
+ const color=s=>s.match(/--lt-agent:(#[0-9a-fA-F]{6});/)[1];
+ assert.equal(color(html),color(html2));
+ assert.notEqual(color(html),color(printDocument([admin({agent:{id:'agent-other',name:'Other'}})],{},()=>image)));
+ assert.match(html,/<div class="lt-mks-brand"><img [^>]+><span class="lt-mks-wordmark">LOYAL TECH WiFi<\/span><\/div>/);
+ assert.match(html,/<div class="lt-mks-footer"><span>CS: [^<]+<\/span><span>AGEN: Toger<\/span>/);
+ assert.equal((html.match(/AGEN: Toger/g)||[]).length,1);
+ assert.match(html,/--lt-agent-tint:#[0-9a-fA-F]{6}/);
+ assert.match(html,/@font-face\{font-family:Manrope;src:url\(data:font\/woff;base64,/);
+ assert.match(html,/font-src data:/);
+});

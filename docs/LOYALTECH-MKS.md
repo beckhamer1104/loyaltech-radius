@@ -22,3 +22,11 @@ build, bukan installer: konfigurasi runtime harus dipertahankan dan
 schema resmi diverifikasi sebelum aktivasi. Remote subpath /salfanet
 memiliki frontend tersendiri dan tidak otomatis diganti. Gunakan
 staging dan rollback; jangan deploy jika workflow belum berhasil.
+
+
+### Revisi cetak
+Batas pemakaian dan kuota kosong/unlimited tidak dicetak; masa aktif tetap.
+Nama agen ada di footer, dengan warna agen yang konsisten dari ID agen
+(palet tetap, tanpa penambahan kolom database). Diagonal memakai tint warna
+agen; warna nominal tetap mengikuti harga. Manrope (subset Latin, SIL OFL 1.1)
+disematkan secara lokal untuk teks informasi/petunjuk tanpa unduhan saat cetak.
