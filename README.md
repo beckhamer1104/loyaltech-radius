@@ -1,6 +1,6 @@
-# SALFANET RADIUS - Billing System for ISP/RTRW.NET
+# Loyal-Tech RADIUS — Billing System for ISP/RTRW.NET
 
-Modern, full-stack billing & RADIUS management system for ISP/RTRW.NET with FreeRADIUS integration supporting PPPoE and Hotspot authentication.
+Loyal-Tech RADIUS, a full-stack billing & RADIUS management system for ISP/RTRW.NET with FreeRADIUS integration supporting PPPoE and Hotspot authentication.
 
 > **Architecture:** pnpm monorepo — **Two Next.js apps** (frontend UI + backend API) + Baileys WhatsApp service
 > **Version:** 5.52.0 - Rilis gabungan Desember 2026: APK 2.0.19, monitoring perangkat, dan Download APK baru
@@ -12,6 +12,10 @@ Modern, full-stack billing & RADIUS management system for ISP/RTRW.NET with Free
 💬 **Komunitas:** diskusi, update rilis, lapor bug & request fitur di [grup Telegram Salfanet](https://t.me/+WLSqwbXk59UxM2I1) (Salfanet Radius & Salfanet NMS).
 
 ---
+
+**Brand:** Loyal-Tech RADIUS V4.2 · **Technical application version:** 5.52.0
+
+**Attribution:** This project is based on SALFANET RADIUS. Original project notices, third-party credits, and applicable license terms remain in effect. Internal `@salfanet/*` package names and existing API/database identifiers are retained for compatibility.
 
 ## 🎯 Features
 
