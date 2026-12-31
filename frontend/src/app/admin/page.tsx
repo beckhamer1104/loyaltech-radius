@@ -40,6 +40,7 @@ import { useApiQuery } from '@/lib/api/hooks';
 import { RevenueTrendChart, StatusDonut } from '@/components/charts';
 import { StatCard, MiniStat, SectionCard, QuickActionCard, StatusPill, EmptyState, SkeletonRows, type Tone } from '@/components/ao';
 import { useAdminPermissions } from './admin-context';
+import BandwidthMonitorCard from '@/components/dashboard/BandwidthMonitorCard';
 
 /** Display label + colour for the raw PPPoE status names the analytics API returns. */
 const STATUS_DISPLAY: Record<string, { label: string; color: string }> = {
@@ -269,6 +270,7 @@ export default function AdminDashboard() {
   const { data: session } = useSession();
   const permissions = useAdminPermissions();
   const can = (p: string) => permissions.includes(p);
+  const canBandwidth = can('dashboard.view') && can('routers.view');
 
   // FreeRADIUS status only for accounts allowed to read it (settings.view).
   const radiusQuery = useApiQuery<FreeradiusStatusResponse>('/api/freeradius/status', {
@@ -478,8 +480,8 @@ export default function AdminDashboard() {
       </div>
 
       {/* Network + payments + due soon */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <SectionCard title="Ringkasan Jaringan" description="Kondisi layanan dari data sesi dan RADIUS" icon={<Network />} tone="sky">
+      <div className={`grid grid-cols-1 gap-4 lg:grid-cols-2 ${canBandwidth ? 'xl:grid-cols-6' : 'xl:grid-cols-3'}`}>
+        <SectionCard className={canBandwidth ? 'xl:col-span-2' : undefined} title="Ringkasan Jaringan" description="Kondisi layanan dari data sesi dan RADIUS" icon={<Network />} tone="sky">
           <ul className="divide-y divide-border">
             <li className="flex items-center gap-3 py-2.5 first:pt-0">
               <span className="ao-tone-sky ao-tone-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Activity className="h-4 w-4" /></span>
@@ -517,7 +519,11 @@ export default function AdminDashboard() {
           </div>
         </SectionCard>
 
+        {canBandwidth && <BandwidthMonitorCard className="xl:col-span-4" />}
+
         <SectionCard
+          compact={canBandwidth}
+          className={canBandwidth ? 'xl:col-span-3' : undefined}
           title={t('dashboard.paymentActivity')}
           description={t('dashboard.paymentActivitySubtitle')}
           icon={<Wallet />}
@@ -550,7 +556,8 @@ export default function AdminDashboard() {
         </SectionCard>
 
         <SectionCard
-          className="lg:col-span-2 xl:col-span-1"
+          compact={canBandwidth}
+          className={canBandwidth ? 'xl:col-span-3' : 'lg:col-span-2 xl:col-span-1'}
           title="Perlu Tindakan"
           description={stats?.upcomingInvoices?.length ? `${stats.upcomingInvoices.length} pelanggan (H-7 s/d jatuh tempo)` : 'Pelanggan dengan tagihan mendekati jatuh tempo'}
           icon={<CalendarClock />}
@@ -678,4 +685,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
 

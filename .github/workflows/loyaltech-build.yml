@@ -34,8 +34,8 @@ jobs:
         run: |
           bash -n deploy/loyaltech-ci-update.sh frontend/vps-install/updater.sh
           bash deploy/loyaltech-ci-update.sh --help
-      - name: Test MKS renderer
-        run: node --test frontend/tests/mks-native.test.mjs
+      - name: Test MKS renderer and live bandwidth
+        run: node --test frontend/tests/mks-native.test.mjs backend/tests/dashboard-bandwidth.test.mjs frontend/tests/bandwidth-history.test.mjs
       - name: Install pinned workspace dependencies
         run: |
           npm install --global pnpm@11.21.0
@@ -105,3 +105,4 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 7
+
