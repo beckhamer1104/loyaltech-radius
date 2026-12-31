@@ -336,10 +336,10 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[1600px] space-y-5 pb-8">
+    <div className="relative mx-auto w-full max-w-[1600px] space-y-4 pb-8">
       {/* Welcome */}
-      <section className="ao-hero ao-card px-5 py-5 sm:px-6 sm:py-6">
-        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <section className="ao-hero ao-card px-4 py-3 sm:px-5 sm:py-3">
+        <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">{greeting}</p>
             <h1 className="mt-0.5 truncate text-[1.625rem] font-bold leading-tight tracking-tight text-foreground sm:text-3xl" title={displayName}>{displayName}</h1>
@@ -349,8 +349,8 @@ export default function AdminDashboard() {
                 {sessionUser?.username && <span className="font-mono">@{sessionUser.username}</span>}
               </p>
             )}
-            <p className="mt-1.5 text-sm text-muted-foreground">Kelola pelanggan, jaringan, tagihan, dan operasional ISP di satu tempat.</p>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">Kelola pelanggan, jaringan, tagihan, dan operasional ISP di satu tempat.</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />{currentDate}</span>
               <span aria-hidden>·</span><span className="tabular-nums" title={tzInfo.name}>{currentTime} {tzInfo.abbreviation}</span>
             </p>
@@ -379,11 +379,11 @@ export default function AdminDashboard() {
 
       {/* Key metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
-        <StatCard title="Total Pelanggan" value={stats?.totalPppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Users />} tone="blue" href="/admin/pppoe/users" loading={loading} hint="Semua pelanggan PPPoE" />
-        <StatCard title="Pelanggan Aktif" value={stats?.activePppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Wifi />} tone="emerald" loading={loading} hint="Status PPPoE aktif" />
-        <StatCard title="Tagihan Belum Dibayar" value={stats?.unpaidInvoicesCount.toLocaleString('id-ID') ?? '—'} icon={<Receipt />} tone="red" href="/admin/invoices" loading={loading} hint="Pending dan lewat jatuh tempo" />
-        <StatCard title="Pendapatan" value={stats ? fmtIDR(totalMonthRevenue) : '—'} icon={<TrendingUp />} tone="violet" loading={loading} hint={`Invoice + voucher · ${period}`} className="order-last col-span-2 lg:order-none lg:col-span-1" />
-        <StatCard title="Registrasi Menunggu" value={stats?.newRegistrations.toLocaleString('id-ID') ?? '—'} icon={<UserPlus />} tone="amber" href="/admin/pppoe/registrations" loading={loading} hint="Registrasi online baru" />
+        <StatCard compact title="Total Pelanggan" value={stats?.totalPppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Users />} tone="blue" href="/admin/pppoe/users" loading={loading} hint="Semua pelanggan PPPoE" />
+        <StatCard compact title="Pelanggan Aktif" value={stats?.activePppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Wifi />} tone="emerald" loading={loading} hint="Status PPPoE aktif" />
+        <StatCard compact title="Tagihan Belum Dibayar" value={stats?.unpaidInvoicesCount.toLocaleString('id-ID') ?? '—'} icon={<Receipt />} tone="red" href="/admin/invoices" loading={loading} hint="Pending dan lewat jatuh tempo" />
+        <StatCard compact title="Pendapatan" value={stats ? fmtIDR(totalMonthRevenue) : '—'} icon={<TrendingUp />} tone="violet" loading={loading} hint={`Invoice + voucher · ${period}`} className="order-last col-span-2 lg:order-none lg:col-span-1" />
+        <StatCard compact title="Registrasi Menunggu" value={stats?.newRegistrations.toLocaleString('id-ID') ?? '—'} icon={<UserPlus />} tone="amber" href="/admin/pppoe/registrations" loading={loading} hint="Registrasi online baru" />
       </div>
 
       {/* Secondary metrics */}
@@ -401,6 +401,7 @@ export default function AdminDashboard() {
       {/* Revenue trend + customer status */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard
+          compact
           className="xl:col-span-2"
           title="Tren Keuangan"
           description={trendPeriod === 'months' ? 'Pemasukan dan pengeluaran 6 bulan terakhir' : `Pemasukan dan pengeluaran ${trendPeriod} hari terakhir`}
@@ -425,7 +426,7 @@ export default function AdminDashboard() {
           {trendPeriod === 'months' ? (
             <>
               {stats && (
-                <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
+                <div className="mb-2 flex flex-wrap items-end gap-x-6 gap-y-2">
                   <div>
                     <p className="text-xs text-muted-foreground">{t('dashboard.invoiceRevenue')} · {period}</p>
                     <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{stats.invoiceRevenueFormatted}</p>
@@ -440,11 +441,11 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               )}
-              <RevenueTrendChart data={trend} loading={analyticsLoading && trend.length === 0} height={250} />
+              <RevenueTrendChart data={trend} loading={analyticsLoading && trend.length === 0} height={180} />
             </>
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-2">
+              <div className="mb-2 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div>
                   <p className="text-xs text-muted-foreground">Pemasukan {trendPeriod} hari</p>
                   <div className="flex items-center gap-2">
@@ -465,14 +466,14 @@ export default function AdminDashboard() {
               {dailyTrendQuery.isError ? (
                 <EmptyState compact icon={<LineChartIcon />} title="Tren harian belum tersedia" description="Perbarui server agar data harian bisa dimuat." />
               ) : (
-                <RevenueTrendChart data={daily?.series ?? []} xKey="label" loading={dailyTrendQuery.isPending} height={250} />
+                <RevenueTrendChart data={daily?.series ?? []} xKey="label" loading={dailyTrendQuery.isPending} height={180} />
               )}
             </>
           )}
         </SectionCard>
 
-        <SectionCard title={t('dashboard.customerStatus')} description="Distribusi status layanan pelanggan" icon={<PieChartIcon />} tone="violet">
-          <StatusDonut data={statusData} loading={analyticsLoading && statusData.length === 0} height={168} centerLabel="Pelanggan" colors={statusColors} />
+        <SectionCard compact title={t('dashboard.customerStatus')} description="Distribusi status layanan pelanggan" icon={<PieChartIcon />} tone="violet">
+          <StatusDonut data={statusData} loading={analyticsLoading && statusData.length === 0} height={152} centerLabel="Pelanggan" colors={statusColors} />
         </SectionCard>
       </div>
 
@@ -677,3 +678,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

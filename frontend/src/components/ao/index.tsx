@@ -67,6 +67,7 @@ export function SectionCard({
   children,
   className,
   bodyClassName,
+  compact = false,
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -76,11 +77,12 @@ export function SectionCard({
   children: React.ReactNode;
   className?: string;
   bodyClassName?: string;
+  compact?: boolean;
 }) {
   return (
     <section className={cn('ao-card flex min-w-0 flex-col', className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+        <header className={cn('flex flex-wrap items-start justify-between gap-3', compact ? 'px-4 pt-3' : 'px-4 pt-4 sm:px-5 sm:pt-5')}>
           <div className="flex min-w-[12rem] flex-1 items-start gap-3">
             {icon && (
               <span className={cn('ao-tone-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', toneClass[tone])}>
@@ -95,7 +97,7 @@ export function SectionCard({
           {action && <div className="shrink-0">{action}</div>}
         </header>
       )}
-      <div className={cn('flex-1 p-4 sm:p-5', title && 'pt-3 sm:pt-4', bodyClassName)}>{children}</div>
+      <div className={cn('flex-1', compact ? 'p-3 sm:p-4' : 'p-4 sm:p-5', title && (compact ? 'pt-2 sm:pt-2' : 'pt-3 sm:pt-4'), bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -111,6 +113,7 @@ export function StatCard({
   href,
   loading,
   className,
+  compact = false,
 }: {
   title: string;
   value: React.ReactNode;
@@ -123,26 +126,28 @@ export function StatCard({
   href?: string;
   loading?: boolean;
   className?: string;
+  compact?: boolean;
 }) {
   const body = (
     <>
-      <div className="relative flex items-center gap-3">
-        <span className="ao-tone-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10">
-          {React.cloneElement(icon, { className: 'h-5 w-5' })}
+      <div className={cn('relative flex items-center', compact ? 'gap-2' : 'gap-3')}>
+        <span className={cn('ao-tone-icon flex shrink-0 items-center justify-center rounded-xl', compact ? 'h-8 w-8' : 'h-9 w-9 sm:h-10 sm:w-10')}>
+          {React.cloneElement(icon, { className: compact ? 'h-4 w-4' : 'h-5 w-5' })}
         </span>
         <p className="min-w-0 flex-1 line-clamp-2 text-table font-medium leading-snug text-muted-foreground" title={title}>{title}</p>
       </div>
       {loading ? (
-        <span className="relative mt-3 block h-7 w-28 animate-pulse rounded-md bg-muted" />
+        <span className={cn('relative block h-7 w-28 animate-pulse rounded-md bg-muted', compact ? 'mt-1.5' : 'mt-3')} />
       ) : (
-        <p className="relative mt-3 truncate text-lg font-bold leading-tight tabular-nums text-foreground sm:text-xl 2xl:text-2xl" title={typeof value === 'string' ? value : undefined}>{value}</p>
+        <p className={cn('relative truncate text-lg font-bold leading-tight tabular-nums text-foreground sm:text-xl 2xl:text-2xl', compact ? 'mt-1.5' : 'mt-3')} title={typeof value === 'string' ? value : undefined}>{value}</p>
       )}
-      {hint && <p className="relative mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className={cn('relative text-xs text-muted-foreground', compact ? 'mt-0.5' : 'mt-1')}>{hint}</p>}
       {footer && <div className="relative mt-3 border-t border-border/70 pt-3 text-xs">{footer}</div>}
     </>
   );
   const cls = cn(
-    'ao-stat relative flex min-h-[124px] flex-col overflow-hidden rounded-[18px] p-4 shadow-[var(--ao-shadow-sm)] transition-[box-shadow,border-color] duration-200',
+    'ao-stat relative flex flex-col overflow-hidden rounded-[18px] shadow-[var(--ao-shadow-sm)] transition-[box-shadow,border-color] duration-200',
+    compact ? 'min-h-[96px] p-3' : 'min-h-[124px] p-4',
     toneClass[tone],
     href && 'hover:shadow-[var(--ao-shadow-md)] ao-focus',
     className,
@@ -393,3 +398,4 @@ export function ThemeSwitcher({ compact }: { compact?: boolean }) {
     </div>
   );
 }
+
