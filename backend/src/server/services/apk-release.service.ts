@@ -199,7 +199,7 @@ export function saveApkRelease(target: ApkTarget, bytes: Buffer, uploadedBy?: st
 export type ApkSource = 'upload' | 'github';
 
 const SOURCE_PATH = join(DATA_DIR, 'source.json');
-const GITHUB_REPO = process.env.APK_GITHUB_REPO || 's4lfanet/salfanet-radius';
+const GITHUB_REPO = process.env.APK_GITHUB_REPO || 'beckhamer1104/loyaltech-radius';
 const GITHUB_BASE = `https://github.com/${GITHUB_REPO}/releases/download/apk-latest`;
 const GITHUB_ASSET = /^salfanet-[a-z]+-[a-z0-9_-]+\.apk$/;
 const GITHUB_CACHE_MS = 10 * 60 * 1000;
@@ -249,7 +249,7 @@ export async function githubReleaseInfo(target: ApkTarget, abi?: string | null):
   if (!manifest) return null;
   const key = abi && manifest.files[abi] ? abi : 'arm64-v8a';
   const file = manifest.files[key];
-  if (!file || !GITHUB_ASSET.test(file.name)) return null;
+  if (!file || !GITHUB_ASSET.test(file.name) || file.name !== `salfanet-${target}-${key}.apk` || !Number.isSafeInteger(file.versionCode) || file.versionCode <= 0) return null;
   return {
     target,
     label: APK_RELEASES[target].label,

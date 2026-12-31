@@ -2,22 +2,21 @@ name: Build Native APKs
 
 on:
   pull_request:
-    branches: [master]
+    branches: [loyaltech-production]
     paths: ['mobile/**', '.github/workflows/build-apk.yml']
   push:
-    branches: [master]
-    paths: ['mobile/**']
-    tags: ["apk-v*"]
+    branches: [loyaltech-production]
+    paths: ['mobile/**', '.github/workflows/build-apk.yml']
   workflow_dispatch:
     inputs:
       server_url:
         description: 'API base URL baked into the APKs'
-        required: true
-        default: 'https://radius.salfa.my.id'
+        required: false
+        default: ''
       release:
         description: 'Publish APKs to the "apk-latest" GitHub Release'
         type: boolean
-        default: true
+        default: false
       update_goldens:
         description: 'Hanya buat ulang baseline golden shared_ui (tanpa build APK)'
         type: boolean
@@ -92,15 +91,21 @@ jobs:
           java-version: '17'
 
       - name: Prepare release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ "${{ github.event_name }}" != pull_request ] && [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "${{ matrix.app_dir }}/android/release.keystore"
+          if [ "${{ github.event_name }}" != pull_request ] && [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf %s "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ matrix.app_dir }}/android/release.keystore"
             printf 'storeFile=../release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" "${{ secrets.KEY_PASSWORD }}" \
+              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
               > "${{ matrix.app_dir }}/android/key.properties"
             echo "Release signing enabled"
           else
-            echo "No keystore secrets — debug signing fallback"
+            if [ "${{ inputs.release }}" = "true" ]; then echo "Release keystore is required for publication" >&2; exit 1; fi
+            echo "No keystore secrets — debug signing fallback (validation only)"
           fi
 
       - uses: subosito/flutter-action@v2
@@ -145,11 +150,14 @@ jobs:
 
       - name: Build release APK
         working-directory: ${{ matrix.app_dir }}
+        env:
+          API_BASE_URL: ${{ inputs.server_url || vars.LOYALTECH_APK_SERVER_URL || 'https://example.invalid' }}
         # Gradle's own distribution is downloaded from GitHub releases; when
         # that returns 5xx the build fails for no code reason, so retry.
         run: |
+          if [ '${{ inputs.release }}' = true ] && [ "$API_BASE_URL" = https://example.invalid ]; then echo 'Configure LOYALTECH_APK_SERVER_URL before publishing' >&2; exit 1; fi
           for attempt in 1 2 3 4 5 6; do
-            if flutter build apk --release --split-per-abi --android-skip-build-dependency-validation --dart-define=API_BASE_URL=${{ inputs.server_url || 'https://radius.salfa.my.id' }}; then
+            if flutter build apk --release --split-per-abi --android-skip-build-dependency-validation --dart-define="API_BASE_URL=$API_BASE_URL"; then
               exit 0
             fi
             echo "Build attempt $attempt failed; retrying in 150s"
@@ -194,7 +202,7 @@ jobs:
           retention-days: 90
 
       - name: Publish to apk-latest release
-        if: ${{ github.event_name == 'push' || inputs.release }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/loyaltech-production' && inputs.release == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest

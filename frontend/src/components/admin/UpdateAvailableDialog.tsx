@@ -309,7 +309,7 @@ export function UpdateAvailableDialog({ enabled }: { enabled: boolean }) {
             <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
-                Update akan mengambil kode terbaru, build ulang, lalu restart semua layanan. Web tidak bisa diakses sebentar saat restart.
+                Pembaruan Loyal-Tech menggunakan artifact CI yang sudah lulus pengujian. Aktivasi dilakukan oleh administrator server setelah staging dan backup.
                 Pastikan database sudah di-backup dan tidak ada transaksi yang sedang diproses.
               </p>
             </div>

@@ -44,13 +44,13 @@ export async function GET() {
   let hasUpdate    = false;
   let behindCount  = 0;
   try {
-    execSync('git fetch origin master --quiet', { cwd: appDir, timeout: 10000, stdio: 'pipe' });
-    remoteCommit = git('git rev-parse origin/master', appDir);
-    hasUpdate    = localCommit !== 'unknown' && remoteCommit !== 'unknown' && localCommit !== remoteCommit;
+    execSync('git fetch https://github.com/beckhamer1104/loyaltech-radius.git refs/heads/loyaltech-production:refs/remotes/loyaltech/production --quiet', { cwd: appDir, timeout: 10000, stdio: 'pipe' });
+    remoteCommit = git('git rev-parse loyaltech/production', appDir);
+    hasUpdate    = localCommit !== 'unknown' && remoteCommit !== 'unknown' && localCommit !== remoteCommit && git('git merge-base HEAD loyaltech/production', appDir) === localCommit;
     if (hasUpdate) {
       try {
         behindCount = parseInt(
-          execSync('git rev-list --count HEAD..origin/master', { cwd: appDir, timeout: 5000, stdio: 'pipe' }).toString().trim()
+          execSync('git rev-list --count HEAD..loyaltech/production', { cwd: appDir, timeout: 5000, stdio: 'pipe' }).toString().trim()
         ) || 0;
       } catch { /* ignore */ }
     }

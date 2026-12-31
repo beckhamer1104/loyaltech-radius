@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: Text(
-                          company?.name ?? 'Salfanet',
+                          company?.name ?? 'Loyal-Tech',
                           key: ValueKey(company?.name),
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.2),
@@ -140,7 +140,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               child: FadeTransition(
                 opacity: _footIn,
                 child: Text(
-                  'Powered by Salfanet Radius',
+                  'Powered by Loyal-Tech RADIUS',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11, letterSpacing: 0.4, color: scheme.outline),
                 ),

@@ -36,7 +36,7 @@ class AgentApp extends StatelessWidget {
       child: Consumer<ThemeController>(
         builder: (context, theme, _) => MaterialApp(
           navigatorKey: PushService.instance.navigatorKey,
-          title: 'Salfanet Agen',
+          title: 'Loyal-Tech Agen',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,

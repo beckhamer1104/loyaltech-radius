@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <application
-        android:label="Salfanet Teknisi"
+        android:label="Loyal-Tech Teknisi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

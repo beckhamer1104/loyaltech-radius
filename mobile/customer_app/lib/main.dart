@@ -58,7 +58,7 @@ class CustomerApp extends StatelessWidget {
       ],
       child: Consumer<ThemeController>(
         builder: (context, themeCtl, _) => MaterialApp(
-          title: 'Salfanet Customer',
+          title: 'Loyal-Tech Pelanggan',
           debugShowCheckedModeBanner: false,
           navigatorKey: PushService.instance.navigatorKey,
           theme: AppTheme.light(),

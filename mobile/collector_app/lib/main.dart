@@ -39,7 +39,7 @@ class CollectorApp extends StatelessWidget {
       ],
       child: Consumer<ThemeController>(
         builder: (context, theme, _) => MaterialApp(
-          title: 'Salfanet Kolektor',
+          title: 'Loyal-Tech Kolektor',
           navigatorKey: PushService.instance.navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,

@@ -37,7 +37,7 @@ class TechnicianApp extends StatelessWidget {
       ],
       child: Consumer<ThemeController>(
         builder: (context, theme, _) => MaterialApp(
-          title: 'Salfanet Teknisi',
+          title: 'Loyal-Tech Teknisi',
           navigatorKey: PushService.instance.navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
