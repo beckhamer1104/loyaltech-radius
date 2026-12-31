@@ -29,7 +29,7 @@ const plexMono = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const company = await getCompanyInfo();
-  const name = company?.name || 'SALFANET RADIUS';
+  const name = company?.name || 'Loyal-Tech RADIUS';
   return {
     title: name,
     description: "Billing & RADIUS management system for ISP/RTRW.NET",
