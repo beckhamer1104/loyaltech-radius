@@ -3,7 +3,7 @@ import { showSuccess, showError } from '@/lib/sweetalert';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isExpiredWIB, formatWIB } from '@/lib/timezone';
 import { apiAgent, buildUrl } from '@/lib/api';
-import { MKS_NAME, printMksNative } from '@/lib/utils/mksNative.mjs';
+import { MKS_NAME, printMksNative, type MksPreferences } from '@/lib/utils/mksNative.mjs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
@@ -186,7 +186,7 @@ export default function AgentVouchersPage() {
     setPrinting(true);
     try{
       const logo=printCompany?.logo && /^\/(?:api\/)?uploads\/logos\//.test(printCompany.logo) ? buildUrl(printCompany.logo):undefined;
-      await printMksNative(chosen,'agent',agent,printCompany,logo);
+      await printMksNative(chosen,'agent',agent,printCompany,logo, async()=> (await apiAgent<{settings:MksPreferences}>('/api/agent/mks-settings',{cache:'no-store'})).settings);
       setPrintOpen(false);
     }catch(e){await showError(e instanceof Error?e.message:'Gagal cetak MKS');}
     finally{setPrinting(false);}

@@ -1,5 +1,6 @@
 "use client"
 
+import { MksVoucherSettings } from '@/components/MksVoucherSettings';
 import { useState } from "react"
 import { Plus, Loader2, Trash2, Edit, Ticket, RefreshCw, ChevronDown, ChevronRight, UploadCloud, Wifi } from "lucide-react"
 import { useTranslation } from '@/hooks/useTranslation'
@@ -394,6 +395,7 @@ export default function HotspotProfilePage() {
           </div>
         </div>
 
+        <details className="ao-card p-2"><summary className="cursor-pointer text-sm font-medium">Pengaturan warna voucher MKS V4.5</summary><MksVoucherSettings section="priceColors" /></details>
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div className="bg-card p-2.5 rounded-lg border border-border">

@@ -1,5 +1,6 @@
 'use client';
 
+import { MksVoucherSettings } from '@/components/MksVoucherSettings';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -277,6 +278,7 @@ export default function CompanySettingsPage() {
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{t('settings.manageCompanyInfo')}</p>
           </div>
 
+          <MksVoucherSettings section="branding" />
           {/* Form */}
           <form onSubmit={handleSubmit} className="ao-card p-3">
             <div className="space-y-3">
@@ -585,3 +587,4 @@ export default function CompanySettingsPage() {
     </div>
   );
 }
+

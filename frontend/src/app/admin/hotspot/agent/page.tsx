@@ -1,5 +1,6 @@
 'use client';
 
+import { MksVoucherSettings } from '@/components/MksVoucherSettings';
 import { useState } from 'react';
 import { showSuccess, showError, showConfirm } from '@/lib/sweetalert';
 import { Plus, Pencil, Trash2, Eye, Wallet, DollarSign, RefreshCw, Search } from 'lucide-react';
@@ -332,6 +333,7 @@ export default function AgentPage() {
           }
         />
 
+        <details className="ao-card p-2"><summary className="cursor-pointer text-sm font-medium">Pengaturan warna voucher MKS V4.5</summary><MksVoucherSettings section="agentColors" /></details>
         <StatStrip
           className="sm:grid-cols-2 lg:grid-cols-4"
           items={[
@@ -741,3 +743,4 @@ export default function AgentPage() {
     </div>
   );
 }
+

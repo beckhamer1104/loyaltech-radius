@@ -14,7 +14,7 @@ import { Pagination } from "@/components/Pagination"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Plus, Loader2, Trash2, Ticket, Printer, Check, Download, Upload, FileSpreadsheet, MessageCircle, Wifi, Pencil, Search, X, UserPlus } from "lucide-react"
 import { renderVoucherTemplate, getPrintableHtml } from '@/lib/utils/templateRenderer'
-import { MKS_ID, MKS_NAME, printMksNative } from '@/lib/utils/mksNative.mjs'
+import { MKS_ID, MKS_NAME, printMksNative, type MksPreferences } from '@/lib/utils/mksNative.mjs'
 import { Switch } from "@/components/ui/switch"
 import { useTranslation } from '@/hooks/useTranslation'
 import { useSSE } from '@/hooks/useSSE'
@@ -409,7 +409,7 @@ export default function HotspotVoucherPage() {
       try {
         const company = companyData?.company;
         const logo = company?.logo && /^\/(?:api\/)?uploads\/logos\//.test(company.logo) ? buildUrl(company.logo) : undefined;
-        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo);
+        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo, async()=> (await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{cache:'no-store'})).settings);
         setIsPrintDialogOpen(false); setSelectedVouchers([]);
       } catch(e) { await showError(e instanceof Error ? e.message : 'Gagal cetak MKS'); } finally { setMksPrinting(false); }
       return;
@@ -1288,3 +1288,4 @@ export default function HotspotVoucherPage() {
     </div>
   )
 }
+

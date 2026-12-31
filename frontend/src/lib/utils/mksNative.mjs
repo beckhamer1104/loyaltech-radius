@@ -1260,8 +1260,7 @@ module.exports = QRCode;
 const QR_CACHE=Object.create(null);
 function qrRequire(name){name=name.replace(/^\.\//,"").replace(/\.js$/,"");if(!QR_CACHE[name]){const m={exports:{}};QR_CACHE[name]=m;QR_FACTORIES[name](qrRequire,m,m.exports);}return QR_CACHE[name].exports;}
 
-const CARD_CSS="\n.lt-mks-sheet { display:grid; grid-template-columns:repeat(5,62mm); grid-auto-rows:46mm; gap:2mm; width:318mm; align-content:start; margin:0 auto 8px; }\n.lt-mks-card, .lt-mks-card * { box-sizing:border-box; }\n.lt-mks-card { display:flex; flex-direction:column; width:62mm; height:46mm; overflow:hidden; border:0.25mm solid #222; background:linear-gradient(116deg,#fff 0%,#fff 52%,var(--lt-agent-tint) 52%,var(--lt-agent-tint) 100%); color:#111; font-family:Tahoma,Arial,sans-serif; font-size:7.3pt; position:relative; flex:none; break-inside:avoid; page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; }\n.lt-mks-head { display:flex; justify-content:space-between; align-items:center; height:9mm; padding:1mm 1.8mm; gap:1mm; }\n.lt-mks-brand { width:31mm; height:7mm; display:flex; align-items:center; gap:0.7mm; font-weight:900; font-size:8.2pt; line-height:1.05; letter-spacing:-.2pt; }\n.lt-mks-brand img { width:7mm; height:7mm; flex-shrink:0; object-fit:contain; }\n.lt-mks-brand img:not([src]),.lt-mks-brand img[src=\"\"] { display:none; }\n.lt-mks-wordmark { white-space:nowrap; min-width:0; }\n.lt-mks-price { font-size:17pt; font-weight:900; color:var(--lt-price); text-align:right; white-space:nowrap; line-height:1; }\n.lt-mks-price small { font-size:8pt; vertical-align:top; margin-right:0.6mm; }\n.lt-mks-body { display:grid; grid-template-columns:minmax(0,1fr) 23mm; gap:1mm; padding:0 1.5mm; flex:1; min-height:0; }\n.lt-mks-left { min-width:0; display:flex; flex-direction:column; }\n.lt-mks-label { border-bottom:0.3mm solid var(--lt-price); text-align:center; font-weight:bold; font-size:7.1pt; line-height:3mm; }\n.lt-mks-code { border-bottom:0.3mm solid var(--lt-price); color:#000; text-align:center; font-weight:bold; font-size:11pt; line-height:5mm; overflow-wrap:anywhere; }\n.lt-mks-dual { font-size:8pt; font-weight:bold; line-height:3.5mm; border-bottom:0.25mm solid var(--lt-price); overflow-wrap:anywhere; }\n.lt-mks-meta { font-family:Manrope,Tahoma,Arial,sans-serif; font-size:6pt; font-weight:700; line-height:2.5mm; padding-top:0.7mm; }\n.lt-mks-meta div { overflow-wrap:anywhere; }\n.lt-mks-how { margin-top:auto; font-family:Manrope,Tahoma,Arial,sans-serif; font-size:5.8pt; line-height:2.5mm; text-align:center; font-weight:700; padding-bottom:0.6mm; }\n.lt-mks-right { align-self:start; text-align:center; min-width:0; }\n.lt-mks-qr { width:22mm; height:22mm; display:block; object-fit:contain; margin:0 auto; background:#fff; image-rendering:pixelated; }\n.lt-mks-qr-label { font-size:6.6pt; line-height:3mm; font-weight:bold; }\n.lt-mks-footer { background:var(--lt-agent); color:var(--lt-agent-ink); min-height:4.4mm; display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:7pt; padding:0.7mm 1.5mm; gap:1mm; flex-shrink:0; }\n@media print {\n  .lt-mks-sheet { display:grid!important; grid-template-columns:repeat(5,62mm); grid-auto-rows:46mm; gap:2mm; width:318mm; margin:0 auto; align-content:start; break-after:page; page-break-after:always; }\n  .lt-mks-sheet:last-child { break-after:auto; page-break-after:auto; }\n}\n\n.lt-mks-meta div {line-height:2.5mm; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}\n.lt-mks-dual {font-size:7.2pt;line-height:3.2mm;word-break:break-all;}\n.lt-mks-code {font-size:10pt;}\n\n.lt-mks-head{flex-shrink:0}\n.lt-mks-body{padding-bottom:0.5mm}\n.lt-mks-how{margin-top:auto;line-height:2.4mm;padding-bottom:0.5mm}\n.lt-mks-code{line-height:4.4mm;max-height:8.8mm;overflow:hidden}\n.lt-mks-dual{line-height:3mm}\n.lt-mks-footer{height:4.4mm;min-height:4.4mm;padding:0 1.5mm;white-space:nowrap;overflow:hidden}\n\n.lt-mks-footer span:first-child{flex-shrink:0}.lt-mks-footer span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:6.5pt}\n";
-const CARD_TEMPLATE="\n<article class=\"lt-mks-card\" style=\"--lt-price:{$vs['price_color']};--lt-ink:{$vs['price_ink']};--lt-agent:{$vs['agent_color']};--lt-agent-ink:{$vs['agent_ink']};--lt-agent-tint:{$vs['agent_tint']}\">\n  <div class=\"lt-mks-head\">\n    <div class=\"lt-mks-brand\">{$vs['logo_html']}{$vs['brand_html']}</div>\n    <div class=\"lt-mks-price\"><small>Rp</small>{number_format($vs['total'],0,',','.')}</div>\n  </div>\n  <div class=\"lt-mks-body\">\n    <div class=\"lt-mks-left\">\n      {if $vs['code'] eq $vs['secret']}\n      <div class=\"lt-mks-label\">VOUCHER</div>\n      <div class=\"lt-mks-code\">{$vs['code']}</div>\n      {else}\n      <div class=\"lt-mks-dual\">USER: {$vs['code']}<br>PASS: {$vs['secret']}</div>\n      {/if}\n      <div class=\"lt-mks-meta\">\n        <div>PROFIL: {$vs['profile_name']}</div>\n        <div>MASA AKTIF: {$vs['validity']}</div>\n        {$vs['duration_html']}{$vs['quota_html']}\n      </div>\n      <div class=\"lt-mks-how\">Hubungkan ke WiFi Loyal Tech<br>Buka browser: loyaltech.gtlo</div>\n    </div>\n    <div class=\"lt-mks-right\">\n      <img class=\"lt-mks-qr\" src=\"{$vs['qr_data']}\" alt=\"QR login\">\n      <div class=\"lt-mks-qr-label\">SCAN UNTUK LOGIN</div>\n    </div>\n  </div>\n  <div class=\"lt-mks-footer\"><span>CS: {$vs['company_phone']}</span><span>AGEN: {$vs['agent_name']}</span></div>\n</article>\n";
+const CARD_CSS="\n.lt-mks-sheet{display:grid;grid-template-columns:repeat(6,190px);grid-auto-rows:98px;gap:2mm;width:calc(1140px + 10mm);align-content:start;margin:0 auto 8px}\n.lt-mks-card,.lt-mks-card *{box-sizing:border-box}\n.lt-mks-card{width:190px;height:98px;position:relative;overflow:hidden;background:#fff;border:1px solid #555;color:#111;display:flex;flex-direction:column;isolation:isolate;flex:none;font-family:Manrope,Arial,sans-serif;font-size:7px;break-inside:avoid;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}\n.lt-mks-card:before{content:'';position:absolute;inset:0;background:var(--lt-agent);opacity:.19;clip-path:polygon(67% 0,100% 0,100% 100%,35% 100%);z-index:-1}\n.lt-mks-head{display:flex;align-items:center;justify-content:space-between;height:23px;flex:none;padding:2px 4px 1px;gap:2px}\n.lt-mks-brand{display:flex;align-items:center;gap:3px;min-width:0;font-weight:800}\n.lt-mks-logo{width:18px;height:18px;flex:none;object-fit:contain;border-radius:50%}\n.lt-mks-logo-fallback{display:grid;place-items:center;background:#10243a;color:#6ee7ff;font-size:7px}\n.lt-mks-brandcopy{min-width:0;max-width:76px;line-height:9px}\n.lt-mks-wordmark{font-size:7.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.lt-mks-slogan{font-size:5px;line-height:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.lt-mks-price{font-size:18px;line-height:1;font-weight:800;white-space:nowrap;color:var(--lt-price)}\n.lt-mks-price small{font-size:8px;vertical-align:top}\n.lt-mks-body{display:grid;grid-template-columns:minmax(0,1fr) 63px;gap:3px;padding:0 3px;flex:1;min-height:0}\n.lt-mks-left{display:flex;flex-direction:column;min-width:0;justify-content:space-between;padding-bottom:2px}\n.lt-mks-creds{display:grid;grid-template-columns:minmax(0,1fr);height:23px;flex:none;align-items:center;text-align:center;border-bottom:1px solid #777}\n.lt-mks-creds.dual{grid-template-columns:repeat(2,minmax(0,1fr))}\n.lt-mks-creds.dual>div+div{border-left:1px solid #888}\n.lt-mks-label{border-bottom:1px solid #888;font-size:6px;font-weight:800;line-height:7px}\n.lt-mks-code{font-size:14px;font-weight:800;line-height:13px;overflow-wrap:anywhere;overflow:hidden}\n.lt-mks-creds.dual .lt-mks-code{font-size:11px}\n.lt-mks-code.long,.lt-mks-creds.dual .lt-mks-code.long{font-size:7px;line-height:7px}\n.lt-mks-code.extra-long,.lt-mks-creds.dual .lt-mks-code.extra-long{font-size:6px;line-height:7px}\n.lt-mks-meta{font-size:6px;line-height:7px;font-weight:600;text-align:center}\n.lt-mks-limits{display:flex;border:.5px solid #aaa;margin-top:1px;line-height:6px}\n.lt-mks-limits>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;overflow-wrap:anywhere}\n.lt-mks-limits>div+div{border-left:.5px solid #aaa}\n.lt-mks-limits span{font-size:5px}.lt-mks-limits strong{font-size:6px;line-height:7px}\n.lt-mks-how{font-size:5.5px;line-height:6px;text-align:center;overflow-wrap:anywhere}\n.lt-mks-left.unlimited{justify-content:flex-start}.lt-mks-left.unlimited .lt-mks-meta{margin-top:6px}\n.lt-mks-left.unlimited .lt-mks-how{margin-top:5px;font-size:6.2px;line-height:7.2px;font-weight:600}\n.lt-mks-right{display:flex;align-items:center;justify-content:center;gap:2px;align-self:center}\n.lt-mks-qr{width:55px;height:55px;display:block;flex:none;object-fit:contain;background:#fff;image-rendering:pixelated}\n.lt-mks-qr-label{writing-mode:vertical-rl;text-orientation:mixed;font-size:5px;line-height:6px;font-weight:800;white-space:nowrap}\n.lt-mks-footer{background:var(--lt-price);color:var(--lt-ink);height:10px;flex:none;display:flex;justify-content:space-between;align-items:center;font-size:7px;font-weight:800;line-height:8px;padding:1px 4px;gap:3px;white-space:nowrap}\n.lt-mks-footer span{min-width:0;overflow:hidden;text-overflow:ellipsis}.lt-mks-footer span:last-child{text-align:right}\n@media print{.lt-mks-sheet{margin:0 auto;break-after:page;page-break-after:always}.lt-mks-sheet:last-child{break-after:auto;page-break-after:auto}}\n";
 // Stable agent palette without a schema change.
 const AGENT_COLORS=['#0F766E','#1D4ED8','#6D28D9','#B45309','#BE185D','#15803D','#B91C1C','#0369A1','#4338CA','#A21CAF'];
 function agentColor(key){
@@ -1277,7 +1276,7 @@ function readableInk(color){
  const rgb=color.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#111':'#fff';
 }
-const COLORS={1000:'#FF1493',2000:'#8B008B',3000:'#666666',5000:'#FF4500',10000:'#E65100',15000:'#228B22',20000:'#008000',30000:'#FF00FF',60000:'#E60C00',70000:'#FF0000'};
+const COLORS={1000:'#FF1493',2000:'#8B008B',3000:'#b91c1c',5000:'#FF4500',10000:'#E65100',15000:'#228B22',20000:'#008000',30000:'#FF00FF',60000:'#E60C00',70000:'#FF0000'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
 const str=x=>String(x??'');
@@ -1286,7 +1285,7 @@ const money=x=>present(x)&&Number.isFinite(Number(x))?Number(x).toLocaleString('
 const units={MINUTES:'MENIT',HOURS:'JAM',DAYS:'HARI',WEEKS:'MINGGU',MONTHS:'BULAN'};
 function timeFormat(n,u){return present(n)&&Number.isFinite(Number(n))&&units[u]?Number(n)+' '+units[u]:'-';}
 const unlimited=n=>!present(n)||Number(n)===0||str(n).toUpperCase()==='UNLIMITED';
-function quotaFormat(n){if(unlimited(n))return 'UNLIMITED';if(!present(n)||!Number.isFinite(Number(n))||Number(n)<0)return '-';const b=Number(n);const i=Math.min(3,Math.floor(Math.log(b)/Math.log(1024)));return Number((b/1024**i).toFixed(2))+' '+['B','KB','MB','GB'][i];}
+function quotaFormat(n){if(unlimited(n))return 'UNLIMITED';if(!present(n)||!Number.isFinite(Number(n))||Number(n)<0)return '-';const b=Number(n);const i=Math.max(0,Math.min(4,Math.floor(Math.log(b)/Math.log(1024))));return Number((b/1024**i).toFixed(2))+' '+['B','KB','MB','GB','TB'][i];}
 function normalize(v,mode,profiles,agent){
  const p=mode==='admin'?v.profile||{}:{};
  
@@ -1302,7 +1301,7 @@ function normalize(v,mode,profiles,agent){
 }
 function voucherURL(v){
  if(!v.code||!v.pass)throw new Error('Voucher tanpa kredensial lengkap tidak dapat dicetak.');
- const url=new URL('http://loyaltech.gtlo/login');url.searchParams.set('username',v.code);url.searchParams.set('password',v.pass);
+ const url=new URL(v.loginURL||'http://loyaltech.gtlo/login');url.searchParams.set('username',v.code);url.searchParams.set('password',v.pass);
  return url.toString();
 }
 function qrMatrix(v){const q=new (qrRequire('index'))(-1,qrRequire('QRErrorCorrectLevel').M);q.addData(voucherURL(v));q.make();return q.modules;}
@@ -1315,28 +1314,38 @@ function qrImage(v){
  return c.toDataURL('image/png');
 }
 const safeImage=x=>/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(str(x))?x:'';
+const validColor=x=>/^#[0-9a-f]{6}$/i.test(str(x))?x:null;
 function renderCard(v,company,image){
- const color=COLORS[v.price]||'#BA68C8',ink=readableInk(color),ac=agentColor(v.agentKey);
- const f={code:v.code,secret:v.pass,price_color:color,price_ink:ink,agent_color:ac,agent_ink:readableInk(ac),agent_tint:agentTint(ac),profile_name:v.profile,validity:v.validity,duration:v.duration,quota:v.quota,agent_name:v.agent,qr_data:safeImage(image),company_phone:company.phone||'0852 5666 4372'};
+ const cfg=company.preferences||{};
+ const color=validColor(cfg.priceColors?.[String(v.price)])||COLORS[v.price]||'#BA68C8';
+ const ac=validColor(cfg.agentColors?.[v.agentKey])||agentColor(v.agentKey);
  const logo=safeImage(company.logo);
- const html={logo_html:logo?'<img src="'+esc(logo)+'" alt="Loyal Tech">':'',brand_html:'<span class="lt-mks-wordmark">LOYAL TECH WiFi</span>',
-  duration_html:v.duration&&v.duration!=='UNLIMITED'&&v.duration!=='-'?'<div>DURASI: '+esc(v.duration)+'</div>':'',
-  quota_html:v.quota&&v.quota!=='UNLIMITED'&&v.quota!=='-'?'<div>KUOTA: '+esc(v.quota)+'</div>':''};
- if(!f.qr_data)throw new Error('QR tidak berhasil dibuat.');
- return CARD_TEMPLATE.replace(/\{if \$vs\['code'\] eq \$vs\['secret'\]\}([\s\S]*?)\{else\}([\s\S]*?)\{\/if\}/g,(_,a,b)=>v.code===v.pass?a:b)
- .replace(/\{number_format\(\$vs\['total'\],0,',','\.'\)\}/g,money(v.price))
- .replace(/\{\$vs\['([a-z_]+)'\]\}/g,(_,k)=>Object.hasOwn(html,k)?html[k]:esc(f[k]??''));
+ const brand=cfg.wifiName||'LOYAL TECH WiFi';
+ const slogan=cfg.slogan??'Internet Cepat, Harga Hemat';
+ const host=new URL(v.loginURL||'http://loyaltech.gtlo/login').host;
+ const limits=[['KUOTA',v.quota],['DURASI',v.duration]].filter(([,x])=>x&&x!=='UNLIMITED'&&x!=='-');
+ const code=(label,value,dual)=>'<div><div class="lt-mks-label">'+label+'</div><div class="lt-mks-code'+(value.length>(dual?16:20)?' extra-long':value.length>(dual?8:12)?' long':'')+'">'+esc(value)+'</div></div>';
+ const dual=v.type==='different'||v.code!==v.pass;
+ const qr=safeImage(image);if(!qr)throw new Error('QR tidak berhasil dibuat.');
+ return '<article class="lt-mks-card" style="--lt-price:'+color+';--lt-ink:'+readableInk(color)+';--lt-agent:'+ac+';--lt-agent-tint:'+agentTint(ac)+'">'+
+ '<div class="lt-mks-head"><div class="lt-mks-brand">'+(logo?'<img class="lt-mks-logo" src="'+esc(logo)+'" alt="">':'<span class="lt-mks-logo lt-mks-logo-fallback">LT</span>')+
+ '<div class="lt-mks-brandcopy"><div class="lt-mks-wordmark">'+esc(brand)+'</div>'+(slogan?'<div class="lt-mks-slogan">'+esc(slogan)+'</div>':'')+'</div></div><div class="lt-mks-price"><small>Rp </small>'+money(v.price)+'</div></div>'+
+ '<div class="lt-mks-body"><div class="lt-mks-left'+(limits.length?'':' unlimited')+'"><div class="lt-mks-creds'+(dual?' dual':'')+'">'+code(dual?'USERNAME':'VOUCHER',v.code,dual)+(dual?code('PASSWORD',v.pass,dual):'')+'</div>'+
+ '<div class="lt-mks-meta">MASA AKTIF: '+esc(limits.length?v.validity:v.validity.replace(/^(\d+) (\S+)$/,(_,n,u)=>n+'-'+u[0]+u.slice(1).toLowerCase()))+(limits.length?'<div class="lt-mks-limits">'+limits.map(([label,value])=>'<div><span>'+label+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>':'')+'</div>'+
+ '<div class="lt-mks-how">Hubungkan ke WiFi '+esc(brand==='LOYAL TECH WiFi'?'Loyal Tech':brand)+'<br>Buka browser: '+esc(host)+'</div></div>'+
+ '<div class="lt-mks-right"><img class="lt-mks-qr" src="'+qr+'" alt="QR login"><div class="lt-mks-qr-label">SCAN UNTUK LOGIN</div></div></div>'+
+ '<div class="lt-mks-footer"><span>CS: '+esc(cfg.csPhone||company.phone||'0852 5666 4372')+'</span><span>AGEN: '+esc(v.agent)+'</span></div></article>';
 }
 function printDocument(vouchers,company,makeImage=qrImage){
- const cards=vouchers.map(v=>renderCard(v,company,makeImage(v)));
- let sheets='';for(let i=0;i<cards.length;i+=20)sheets+='<section class="lt-mks-sheet">'+cards.slice(i,i+20).join('')+'</section>';
+ const cards=vouchers.map(v=>{const row={...v,loginURL:company.preferences?.loginURL||'http://loyaltech.gtlo/login'};return renderCard(row,company,makeImage(row));});
+ let sheets='';for(let i=0;i<cards.length;i+=42)sheets+='<section class="lt-mks-sheet">'+cards.slice(i,i+42).join('')+'</section>';
  return '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; font-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>MKS Loyal Tech - F4</title><style>@page{size:330mm 210mm;margin:5mm}html,body{margin:0;padding:0;background:#fff;color:#111}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{padding:8px;width:max-content}.lt-mks-sheet{outline:1px solid #bbb;padding:0}}@media print{html,body{margin:0;padding:0}.lt-mks-sheet{outline:none}}'+CARD_CSS+'@font-face{font-family:Manrope;src:url('+MKS_MANROPE_DATA+') format("woff");font-style:normal;font-weight:200 800;font-display:block}</style></head><body>'+sheets+'</body></html>';
 }
 
 export const MKS_ID='lt-mks-f4-native-v42';
-export const MKS_NAME='MKS Loyal Tech WiFi F4 (20)';
+export const MKS_NAME='MKS Loyal Tech WiFi F4 V4.5 (42)';
 export {qrMatrix, normalize, printDocument, voucherURL};
-export async function printMksNative(vouchers, mode, agent, company, logoURL) {
+export async function printMksNative(vouchers, mode, agent, company, logoURL, loadPreferences) {
  if(!vouchers.length || vouchers.length>500)throw new Error('Pilih 1–500 voucher pada halaman aktif.');
  const rows=vouchers.map(v=>normalize(v,mode,[],agent));
  if(rows.some(v=>!v.code||!v.pass||v.code.length>24||v.pass.length>24))throw new Error('Kredensial voucher tidak lengkap atau melebihi 24 karakter.');
@@ -1345,7 +1354,7 @@ export async function printMksNative(vouchers, mode, agent, company, logoURL) {
  try{
   win.opener=null;
   win.document.body.textContent='Menyiapkan voucher MKS F4…';
-  const info={phone:company?.phone,logo:''};
+  const info={phone:company?.phone,logo:'',preferences:loadPreferences?await loadPreferences():{}};
   if(logoURL){
    try{
     const url=new URL(logoURL,location.origin);
@@ -1366,4 +1375,5 @@ export async function printMksNative(vouchers, mode, agent, company, logoURL) {
   if(!win.closed){win.focus();win.print();}
  }catch(e){win.close();throw e;}
 }
+
 
