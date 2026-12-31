@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# SALFANET RADIUS VPS Installer - Common Functions
+# Loyal-Tech RADIUS VPS Installer - Common Functions
 # ============================================================================
 # Shared utilities, colors, logging, and configuration
 # Supports: Public VPS | Proxmox LXC | Proxmox VM | Bare Metal
@@ -479,7 +479,7 @@ print_banner() {
     clear 2>/dev/null || true
     echo ""
     echo -e "${CYAN}=============================================${NC}"
-    echo -e "${CYAN}  SALFANET RADIUS - Installer v2.10.9${NC}"
+    echo -e "${CYAN}  Loyal-Tech RADIUS - Installer v2.10.9${NC}"
     echo -e "${CYAN}  Supports: Public VPS | Proxmox LXC/VM${NC}"
     echo -e "${CYAN}=============================================${NC}"
     if [ -n "$DEPLOY_ENV_LABEL" ]; then

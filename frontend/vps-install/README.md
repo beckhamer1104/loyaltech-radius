@@ -1,4 +1,4 @@
-﻿# VPS Installer — SALFANET RADIUS
+﻿# VPS Installer — Loyal-Tech RADIUS
 
 Mendukung **Public VPS**, **Proxmox LXC**, **Proxmox VM**, **Bare Metal**.
 
@@ -17,7 +17,7 @@ Masuk sebagai root (`su -`, bukan `su`), lalu:
 
 ```bash
 apt-get update && apt-get install -y git
-git clone https://github.com/s4lfanet/salfanet-radius.git /root/salfanet-radius
+git clone --branch loyaltech-production https://github.com/beckhamer1104/loyaltech-radius.git /root/salfanet-radius
 cd /root/salfanet-radius
 bash frontend/vps-install/vps-installer-debian.sh
 ```
@@ -37,7 +37,7 @@ Bagian di bawah untuk Ubuntu.
 ssh root@IP_SERVER
 
 # Clone repo
-git clone https://github.com/s4lfanet/salfanet-radius.git /root/salfanet-radius
+git clone --branch loyaltech-production https://github.com/beckhamer1104/loyaltech-radius.git /root/salfanet-radius
 
 # Jalankan installer
 cd /root/salfanet-radius
@@ -372,7 +372,7 @@ bash /var/www/salfanet-radius/frontend/vps-install/vps-uninstaller.sh
 
 **Metode 1: Git Clone (disarankan)**
 ```bash
-git clone https://github.com/s4lfanet/salfanet-radius.git /root/salfanet-radius
+git clone --branch loyaltech-production https://github.com/beckhamer1104/loyaltech-radius.git /root/salfanet-radius
 cd /root/salfanet-radius
 bash frontend/vps-install/vps-installer.sh
 ```

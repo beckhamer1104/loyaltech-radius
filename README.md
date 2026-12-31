@@ -704,7 +704,7 @@ Perintah di bawah untuk **Ubuntu 20.04 / 22.04 / 24.04**. Untuk **Debian 12 / 13
 ```bash
 ssh root@YOUR_VPS_IP
 
-git clone https://github.com/s4lfanet/salfanet-radius.git /root/salfanet-radius
+git clone --branch loyaltech-production https://github.com/beckhamer1104/loyaltech-radius.git /root/salfanet-radius
 cd /root/salfanet-radius
 bash frontend/vps-install/vps-installer.sh
 ```
@@ -745,6 +745,8 @@ bash frontend/vps-install/vps-installer.sh --env lxc --ip 192.168.1.50
 
 ### Updating Existing Installation
 
+> Loyal-Tech production uses the prebuilt dual frontend/backend artifact from [GitHub Actions](https://github.com/beckhamer1104/loyaltech-radius/actions). For existing CT204 installations, use the verified Loyal-Tech deployment installer with backup and rollback; the original upstream updater is not a substitute. Internal legacy paths and service names remain for compatibility.
+
 Cara paling aman. **Semua data upload (logo, foto KTP pelanggan, bukti bayar) otomatis dipreservasi.**
 
 ```bash
@@ -755,7 +757,7 @@ Atau update dari branch terbaru secara manual:
 
 ```bash
 cd /var/www/salfanet-radius
-git pull origin master
+git pull --ff-only origin loyaltech-production
 pnpm install
 cd backend && npx prisma generate && npx prisma db push && cd ..
 cd frontend && npx prisma generate && cd ..

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# SALFANET RADIUS - Installer Debian 12 / 13
+# Loyal-Tech RADIUS - Installer Debian 12 / 13
 # ============================================================================
 # Ubuntu memakai vps-installer.sh.
 #
@@ -64,7 +64,7 @@ run_step() {
 }
 
 run_installation() {
-    print_step "Starting SALFANET RADIUS Installation (Debian)"
+    print_step "Starting Loyal-Tech RADIUS Installation (Debian)"
 
     run_step "Step 1: System Setup"        debian/install-system.sh  install_system
     run_step "Step 2: Node.js"             install-nodejs.sh         install_nodejs

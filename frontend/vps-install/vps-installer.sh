@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# SALFANET RADIUS - Main Installer
+# Loyal-Tech RADIUS - Main Installer
 # ============================================================================
 # Satu installer untuk semua environment:
 #   - Public VPS (DigitalOcean, Vultr, Hetzner, Linode, dll)
@@ -238,7 +238,7 @@ confirm_installation() {
 # ============================================================================
 
 run_installation() {
-    print_step "Starting SALFANET RADIUS Installation"
+    print_step "Starting Loyal-Tech RADIUS Installation"
     
     # Step 1: System Setup
     print_info "Running Step 1: System Setup..."
@@ -334,7 +334,7 @@ create_installation_info() {
     
     cat > "${INSTALL_INFO_FILE}" <<EOF
 ============================================
-SALFANET RADIUS - Installation Information
+Loyal-Tech RADIUS - Installation Information
 ============================================
 
 Installation Date : $(date)

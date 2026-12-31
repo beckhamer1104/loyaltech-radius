@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# SALFANET RADIUS VPS Installer - Application Setup Module
+# Loyal-Tech RADIUS VPS Installer - Application Setup Module
 # ============================================================================
 # Step 4: Setup application files, npm install, Prisma setup
 # ============================================================================
@@ -50,7 +50,7 @@ copy_application_files() {
 
     if [ -z "$SOURCE_DIR" ]; then
         print_error "Source directory not found. Please clone the repo first:"
-        print_error "  git clone https://github.com/YOUR_USERNAME/salfanet-radius.git /root/salfanet-radius"
+        print_error "  git clone --branch loyaltech-production https://github.com/beckhamer1104/loyaltech-radius.git /root/salfanet-radius"
         return 1
     fi
 
@@ -143,7 +143,7 @@ TZ="Asia/Jakarta"
 NEXT_PUBLIC_TIMEZONE="Asia/Jakarta"
 
 # App Configuration
-NEXT_PUBLIC_APP_NAME="SALFANET RADIUS ISP"
+NEXT_PUBLIC_APP_NAME="Loyal-Tech RADIUS ISP"
 NEXT_PUBLIC_APP_URL="${APP_BASE_URL}"
 
 # NextAuth

@@ -1135,7 +1135,7 @@ function AdminLayoutContent({
               </div>
             )}
             <div className={cn('min-w-0 flex-1', isCollapsed && 'lg:hidden')}>
-              <p className="truncate text-base font-bold leading-tight text-foreground">{company.name || 'Salfanet Radius'}</p>
+              <p className="truncate text-base font-bold leading-tight text-foreground">{company.name || 'Loyal-Tech RADIUS'}</p>
               <p className="truncate text-xs text-muted-foreground">{t('common.billingSystem')}</p>
             </div>
             <button
