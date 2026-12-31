@@ -1,9 +1,9 @@
 {
-  "name": "salfanet-radius",
+  "name": "loyaltech-radius",
   "version": "5.52.0",
   "license": "MIT",
   "private": true,
-  "description": "Salfanet Radius — ISP/RADIUS management system (monorepo)",
+  "description": "Loyal-Tech RADIUS — ISP/RADIUS management system (based on SALFANET RADIUS)",
   "scripts": {
     "dev": "pnpm --filter frontend dev",
     "dev:backend": "pnpm --filter backend dev",
