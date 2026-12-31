@@ -2,7 +2,7 @@
   "name": "@salfanet/backend",
   "version": "5.52.0",
   "private": true,
-  "description": "Salfanet Radius — Next.js backend API server",
+  "description": "Loyal-Tech RADIUS — Next.js backend API server",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build && node scripts/postbuild.js",
