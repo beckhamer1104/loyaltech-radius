@@ -14,6 +14,7 @@ import { Pagination } from "@/components/Pagination"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Plus, Loader2, Trash2, Ticket, Printer, Check, Download, Upload, FileSpreadsheet, MessageCircle, Wifi, Pencil, Search, X, UserPlus } from "lucide-react"
 import { renderVoucherTemplate, getPrintableHtml } from '@/lib/utils/templateRenderer'
+import { MKS_ID, MKS_NAME, printMksNative } from '@/lib/utils/mksNative.mjs'
 import { Switch } from "@/components/ui/switch"
 import { useTranslation } from '@/hooks/useTranslation'
 import { useSSE } from '@/hooks/useSSE'
@@ -78,6 +79,7 @@ export default function HotspotVoucherPage() {
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([])
   const [isPrintDialogOpen, setIsPrintDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
+  const [mksPrinting, setMksPrinting] = useState(false)
   const [deletingVouchers, setDeletingVouchers] = useState(false)
   const [isWhatsAppDialogOpen, setIsWhatsAppDialogOpen] = useState(false)
   const [whatsappPhone, setWhatsappPhone] = useState('')
@@ -153,10 +155,10 @@ export default function HotspotVoucherPage() {
 
   // ─── React Query: Voucher templates (rarely change - 5min stale) ─────────────
   const { data: templatesData } = useApiQuery<VoucherTemplate[]>('/api/voucher-templates', { staleTime: 5 * 60 * 1000 })
-  const templates: any[] = (templatesData || []).filter((t: any) => t.isActive)
+  const templates: any[] = [...(templatesData || []).filter((t: any) => t.isActive), {id:MKS_ID,name:MKS_NAME,isActive:true,isDefault:false,htmlTemplate:''}]
 
   // ─── React Query: Company info (rarely change - 30min stale) ─────────────────
-  const { data: companyData } = useApiQuery<{ success: boolean; company?: { name: string } }>('/api/public/company', { staleTime: 30 * 60 * 1000 })
+  const { data: companyData } = useApiQuery<{ success: boolean; company?: { name: string; logo?: string | null; phone?: string | null } }>('/api/public/company', { staleTime: 30 * 60 * 1000 })
   const companyName = companyData?.company?.name || 'ISP'
 
   // Sync stats from voucher query data (also updated by SSE)
@@ -400,6 +402,18 @@ export default function HotspotVoucherPage() {
     if (!selectedTemplate) { await showError(t('hotspot.selectTemplate')); return; }
     const template = templates.find(t => t.id === selectedTemplate); if (!template) return;
     const vouchersToPrint = vouchers.filter(v => selectedVouchers.includes(v.id));
+    if (selectedTemplate === MKS_ID) {
+      if (mksPrinting) return;
+      if (vouchersToPrint.length !== selectedVouchers.length) { await showError('Pilih voucher pada halaman aktif.'); return; }
+      setMksPrinting(true);
+      try {
+        const company = companyData?.company;
+        const logo = company?.logo && /^\/(?:api\/)?uploads\/logos\//.test(company.logo) ? buildUrl(company.logo) : undefined;
+        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo);
+        setIsPrintDialogOpen(false); setSelectedVouchers([]);
+      } catch(e) { await showError(e instanceof Error ? e.message : 'Gagal cetak MKS'); } finally { setMksPrinting(false); }
+      return;
+    }
     const voucherData = vouchersToPrint.map(v => ({ 
       code: v.code, 
       secret: v.password || v.code, 
@@ -1231,7 +1245,7 @@ export default function HotspotVoucherPage() {
           <DialogHeader><DialogTitle className="text-sm">{t('hotspot.printVoucher')}</DialogTitle><DialogDescription className="text-xs">{t('common.select')} {t('nav.template')} ({selectedVouchers.length} voucher)</DialogDescription></DialogHeader>
           <div><Label className="text-xs">{t('nav.template')}</Label><Select value={selectedTemplate} onValueChange={setSelectedTemplate}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={t('common.select')} /></SelectTrigger><SelectContent>{templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name} {t.isDefault && '(Default)'}</SelectItem>)}</SelectContent></Select></div>
           {templates.length === 0 && <p className="text-xs text-warning">{t('common.noData')}</p>}
-          <DialogFooter className="gap-2"><Button variant="outline" size="sm" onClick={() => setIsPrintDialogOpen(false)} className="h-7 text-xs">{t('common.cancel')}</Button><Button size="sm" onClick={handlePrint} disabled={!selectedTemplate} className="h-7 text-xs"><Printer className="h-3 w-3 mr-1" />{t('common.print')}</Button></DialogFooter>
+          <DialogFooter className="gap-2"><Button variant="outline" size="sm" onClick={() => setIsPrintDialogOpen(false)} className="h-7 text-xs">{t('common.cancel')}</Button><Button size="sm" onClick={handlePrint} disabled={!selectedTemplate || mksPrinting} className="h-7 text-xs"><Printer className="h-3 w-3 mr-1" />{t('common.print')}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

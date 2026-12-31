@@ -1,0 +1,71 @@
+name: LoyalTech MKS validation and build
+on:
+  push:
+    branches: [loyaltech-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: loyaltech-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/loyaltech-production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:1/ci
+      REDIS_URL: redis://127.0.0.1:1
+      NEXTAUTH_SECRET: ci-build-only-not-a-production-secret
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: ''
+      CRON_SECRET: ci-build-only
+      AGENT_JWT_SECRET: ci-build-only
+      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test MKS renderer
+        run: node --test frontend/tests/mks-native.test.mjs
+      - name: Install pinned workspace dependencies
+        run: |
+          npm install --global pnpm@11.21.0
+          pnpm install --frozen-lockfile
+      - name: Generate Prisma client (no database migration)
+        working-directory: backend
+        run: pnpm exec prisma generate
+      - name: Build backend
+        working-directory: backend
+        run: |
+          pnpm exec next build
+          node scripts/postbuild.js
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm exec next build
+          node scripts/postbuild.js
+      - name: Verify standalone build and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in backend frontend; do
+            test -s "$app/.next/BUILD_ID"
+            test -s "$app/.next/standalone/$app/server.js"
+            cmp "$app/.next/BUILD_ID" "$app/.next/standalone/$app/.next/BUILD_ID"
+            node --check "$app/.next/standalone/$app/server.js"
+          done
+          mkdir -p output
+          printf '%s\n' "$GITHUB_SHA" > output/COMMIT
+          tar --exclude='backend/.next/cache' --exclude='frontend/.next/cache' --exclude='*/.env' --exclude='*/.env.local' -czf output/salfanet-build.tar.gz backend/.next frontend/.next
+          (cd output && sha256sum COMMIT salfanet-build.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salfanet-loyaltech-${{ github.sha }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7

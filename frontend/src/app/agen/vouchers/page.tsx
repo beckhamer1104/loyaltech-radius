@@ -2,7 +2,10 @@
 import { showSuccess, showError } from '@/lib/sweetalert';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isExpiredWIB, formatWIB } from '@/lib/timezone';
-import { apiAgent } from '@/lib/api';
+import { apiAgent, buildUrl } from '@/lib/api';
+import { MKS_NAME, printMksNative } from '@/lib/utils/mksNative.mjs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Filter, MessageCircle, Printer } from 'lucide-react';
@@ -23,6 +26,12 @@ interface Profile {
 interface Voucher {
   id: string;
   code: string;
+  password?: string | null;
+  voucherType?: string;
+  validity?: string | null;
+  usageQuota?: number | null;
+  usageDuration?: number | null;
+  usageDurationUnit?: string | null;
   batchCode: string;
   status: string;
   profileName: string;
@@ -42,6 +51,10 @@ export default function AgentVouchersPage() {
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
+  const [printOpen,setPrintOpen] = useState(false);
+  const [printType,setPrintType] = useState('mks');
+  const [printing,setPrinting] = useState(false);
+  const [printCompany,setPrintCompany] = useState<{logo?:string|null;phone?:string|null}|null>(null);
   
   // Filter & Pagination
   const [filterStatus, setFilterStatus] = useState('');
@@ -93,12 +106,15 @@ export default function AgentVouchersPage() {
       if (search) params.append('search', search);
 
       const data = await apiAgent<{
+        agent: AgentData;
         vouchers: Voucher[];
         profiles: Profile[];
         pagination: typeof pagination;
       }>(`/api/agent/dashboard?${params.toString()}`);
 
       setVouchers(data.vouchers || []);
+      setSelectedVouchers([]);
+      if(data.agent) setAgent(data.agent);
       setProfiles(data.profiles || []);
       setPagination(data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
     } catch (error) {
@@ -156,6 +172,25 @@ export default function AgentVouchersPage() {
     loadVouchers(1, status, filterProfile, searchCode, perPage);
   };
 
+  const openPrintDialog = () => {
+    setPrintOpen(true);
+    // Prefetch public branding while dialog is open; no credentials leave SALFANET.
+    fetch(buildUrl('/api/public/company'),{credentials:'same-origin',cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(d=>{if(d?.company)setPrintCompany(d.company);}).catch(()=>{});
+  };
+  const handleNativePrint = async () => {
+    if (printing) return;
+    if(printType==='thermal'){setPrintOpen(false);await handlePrintThermal();return;}
+    const chosen=vouchers.filter(v=>selectedVouchers.includes(v.id));
+    if(!agent || !chosen.length || chosen.length!==selectedVouchers.length){await showError('Pilih voucher pada halaman aktif.');return;}
+    setPrinting(true);
+    try{
+      const logo=printCompany?.logo && /^\/(?:api\/)?uploads\/logos\//.test(printCompany.logo) ? buildUrl(printCompany.logo):undefined;
+      await printMksNative(chosen,'agent',agent,printCompany,logo);
+      setPrintOpen(false);
+    }catch(e){await showError(e instanceof Error?e.message:'Gagal cetak MKS');}
+    finally{setPrinting(false);}
+  };
   const handlePrintThermal = async () => {
     const chosen = vouchers.filter((v) => selectedVouchers.includes(v.id));
     if (chosen.length === 0) {
@@ -228,6 +263,17 @@ export default function AgentVouchersPage() {
 
   return (
     <div className="p-4 lg:p-6">
+      <Dialog open={printOpen} onOpenChange={setPrintOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Cetak Voucher ({selectedVouchers.length})</DialogTitle></DialogHeader>
+          <label className="text-sm">Template</label>
+          <select className="w-full rounded-md border border-border bg-background p-2 text-sm" value={printType} onChange={e=>setPrintType(e.target.value)}>
+            <option value="mks">{MKS_NAME}</option>
+            <option value="thermal">Cetak Termal (bawaan)</option>
+          </select>
+          <DialogFooter><Button variant="outline" onClick={()=>setPrintOpen(false)}>Batal</Button><Button disabled={printing} onClick={handleNativePrint}>Cetak</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* Vouchers List */}
       <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-border">
@@ -239,11 +285,11 @@ export default function AgentVouchersPage() {
             {selectedVouchers.length > 0 && (
               <div className="flex items-center gap-2">
               <button
-                onClick={handlePrintThermal}
+                onClick={openPrintDialog}
                 className="flex items-center gap-1.5 px-3 py-1.5 ao-gradient-primary hover:brightness-110 text-white rounded-xl text-xs transition font-bold shadow-sm"
               >
                 <Printer className="h-3.5 w-3.5" />
-                Cetak Termal ({selectedVouchers.length})
+                Cetak ({selectedVouchers.length})
               </button>
               <button
                 onClick={handleSendWhatsApp}
