@@ -1,0 +1,18 @@
+
+/* Scoped to dashboard: other pages retain the original card dimensions. */
+.lt-dashboard-compact .ao-stat{min-height:0;padding:8px 10px}
+.lt-dashboard-compact .ao-stat>div:first-child>span{height:27px;width:27px}
+.lt-dashboard-compact .ao-card:not(.ao-hero)>header{padding:10px 10px 0;gap:6px}
+.lt-dashboard-compact .ao-card:not(.ao-hero)>header>div:first-child{min-width:0;gap:7px}
+.lt-dashboard-compact .ao-card:not(.ao-hero)>header .ao-tone-icon{height:28px;width:28px}
+.lt-dashboard-compact .ao-card:not(.ao-hero)>header h2{font-size:14px}
+.lt-dashboard-compact .ao-card:not(.ao-hero)>header+div{padding:7px 10px 10px;min-width:0}
+.lt-dashboard-compact .ao-card>header+div:has(>div.overflow-x-auto){padding:7px 0 0}
+.lt-dashboard-compact .lt-ao-empty{padding:7px 4px;gap:4px}
+.lt-dashboard-compact .lt-ao-empty>span{height:28px;width:28px;border-radius:9px}
+.lt-dashboard-compact .lt-ao-empty>p{font-size:12px}
+.lt-dashboard-compact .lt-ao-mini{padding:5px 8px;gap:7px}
+.lt-dashboard-compact .lt-ao-mini .ao-tone-icon{height:28px;width:28px}
+.lt-dashboard-compact .lt-ao-action{min-height:58px;padding:6px;gap:4px}
+.lt-dashboard-compact .lt-ao-action .ao-tone-icon{height:28px;width:28px}
+.lt-dashboard-compact .lt-ao-action svg{height:16px;width:16px}

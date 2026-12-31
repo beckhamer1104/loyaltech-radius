@@ -35,7 +35,12 @@ jobs:
           bash -n deploy/loyaltech-ci-update.sh frontend/vps-install/updater.sh
           bash deploy/loyaltech-ci-update.sh --help
       - name: Test MKS renderer and live bandwidth
-        run: node --test frontend/tests/mks-native.test.mjs backend/tests/dashboard-bandwidth.test.mjs frontend/tests/bandwidth-history.test.mjs
+        run: node --test frontend/tests/mks-native.test.mjs backend/tests/dashboard-bandwidth.test.mjs frontend/tests/bandwidth-history.test.mjs backend/tests/mks-agent-colors.test.mjs
+      - name: Validate A4/F4 physical PDF pagination
+        run: |
+          command -v google-chrome
+          command -v pdfinfo || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          node --test frontend/tests/mks-print-pdf.test.mjs
       - name: Install pinned workspace dependencies
         run: |
           npm install --global pnpm@11.21.0

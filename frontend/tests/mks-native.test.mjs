@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, voucherURL, qrMatrix, printDocument, MKS_ID } from '../src/lib/utils/mksNative.mjs';
+import { normalize, voucherURL, qrMatrix, printDocument, MKS_ID, paperDimensions } from '../src/lib/utils/mksNative.mjs';
 const profile={name:'Paket 5K',sellingPrice:5000,validityValue:1,validityUnit:'DAYS',usageQuota:1073741824,usageDuration:4,usageDurationUnit:'HOURS'};
 const raw={id:'demo-a',code:'DEMO-1',password:null,voucherType:'same',profile,agent:{name:'Agen <Test>'},status:'WAITING'};
 const admin=(v={})=>normalize({...raw,...v},'admin',[],null);
@@ -19,12 +19,22 @@ test('QR matrix deterministic and unique for different username/password',()=>{
  const a=admin(),b=admin({code:'DEMO-2'}),c=admin({password:'other',voucherType:'different'});
  const m=qrMatrix(a);assert.ok(m.length>=21);assert.equal(m.length,m[0].length);assert.deepEqual(m,qrMatrix(a));assert.notDeepEqual(m,qrMatrix(b));assert.notDeepEqual(m,qrMatrix(c));assert.throws(()=>voucherURL(admin({voucherType:'different'})),/kredensial/i);
 });
-test('F4 landscape 6x7 and 42 cards per sheet, no blank final sheet',()=>{
- for(const n of [1,42,43,84,85]){
+test('A4 and F4 landscape 5 columns × 4 rows, exactly 20 per sheet',()=>{
+ for(const paper of ['A4','F4'])for(const n of [1,19,20,21,40,41,100,500]){
   const rows=Array.from({length:n},(_,i)=>admin({code:'DEMO'+i}));
-  const html=printDocument(rows,{},()=>image);assert.equal((html.match(/class="lt-mks-card"/g)||[]).length,n);assert.equal((html.match(/class="lt-mks-sheet"/g)||[]).length,Math.ceil(n/42));
-  assert.match(html,/size:330mm 210mm/);assert.match(html,/repeat\(6,190px\)/);assert.match(html,/break-after:page/);
+  const html=printDocument(rows,{},()=>image,paper);
+  assert.equal((html.match(/class="lt-mks-card"/g)||[]).length,n);
+  const sheets=html.split('<section class="lt-mks-sheet">').slice(1);
+  assert.equal(sheets.length,Math.ceil(n/20));
+  sheets.forEach((sheet,i)=>assert.equal((sheet.match(/class="lt-mks-card"/g)||[]).length,Math.min(20,n-i*20)));
+  assert.match(html,new RegExp('size:'+paperDimensions(paper).pageWidth+'mm 210mm'));
+  assert.ok(html.includes('repeat(5,var(--lt-width))'));assert.ok(html.includes('repeat(4,var(--lt-height))'));
+  assert.match(html,/break-after:page/);
  }
+ const a=paperDimensions('A4'),f=paperDimensions('F4');
+ assert.equal(a.width,190);assert.equal(a.height,98);
+ assert.ok(Math.abs(f.width/a.width-f.height/a.height)<1e-12);
+ assert.equal(f.scale,330/297);assert.throws(()=>paperDimensions('Letter'));
  assert.equal(MKS_ID,'lt-mks-f4-native-v42');
 });
 

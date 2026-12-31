@@ -14,7 +14,7 @@ import { Pagination } from "@/components/Pagination"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Plus, Loader2, Trash2, Ticket, Printer, Check, Download, Upload, FileSpreadsheet, MessageCircle, Wifi, Pencil, Search, X, UserPlus } from "lucide-react"
 import { renderVoucherTemplate, getPrintableHtml } from '@/lib/utils/templateRenderer'
-import { MKS_ID, MKS_NAME, printMksNative, type MksPreferences } from '@/lib/utils/mksNative.mjs'
+import { MKS_ID, MKS_NAME, printMksNative, readPaperPreference, savePaperPreference, type MksPaper, type MksPreferences } from '@/lib/utils/mksNative.mjs'
 import { Switch } from "@/components/ui/switch"
 import { useTranslation } from '@/hooks/useTranslation'
 import { useSSE } from '@/hooks/useSSE'
@@ -79,6 +79,8 @@ export default function HotspotVoucherPage() {
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([])
   const [isPrintDialogOpen, setIsPrintDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
+  const [mksPaper,setMksPaper] = useState<MksPaper>('F4');
+  useEffect(()=>setMksPaper(readPaperPreference('admin')),[]);
   const [mksPrinting, setMksPrinting] = useState(false)
   const [deletingVouchers, setDeletingVouchers] = useState(false)
   const [isWhatsAppDialogOpen, setIsWhatsAppDialogOpen] = useState(false)
@@ -409,7 +411,7 @@ export default function HotspotVoucherPage() {
       try {
         const company = companyData?.company;
         const logo = company?.logo && /^\/(?:api\/)?uploads\/logos\//.test(company.logo) ? buildUrl(company.logo) : undefined;
-        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo, async()=> (await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{cache:'no-store'})).settings);
+        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo, async()=> (await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{cache:'no-store'})).settings,mksPaper);
         setIsPrintDialogOpen(false); setSelectedVouchers([]);
       } catch(e) { await showError(e instanceof Error ? e.message : 'Gagal cetak MKS'); } finally { setMksPrinting(false); }
       return;
@@ -1245,6 +1247,7 @@ export default function HotspotVoucherPage() {
           <DialogHeader><DialogTitle className="text-sm">{t('hotspot.printVoucher')}</DialogTitle><DialogDescription className="text-xs">{t('common.select')} {t('nav.template')} ({selectedVouchers.length} voucher)</DialogDescription></DialogHeader>
           <div><Label className="text-xs">{t('nav.template')}</Label><Select value={selectedTemplate} onValueChange={setSelectedTemplate}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={t('common.select')} /></SelectTrigger><SelectContent>{templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name} {t.isDefault && '(Default)'}</SelectItem>)}</SelectContent></Select></div>
           {templates.length === 0 && <p className="text-xs text-warning">{t('common.noData')}</p>}
+{selectedTemplate === MKS_ID && <label className="block space-y-1 text-xs">Kertas (20 voucher per lembar) <select className="block w-full rounded-md border border-border bg-background p-2 text-sm" value={mksPaper} onChange={e=>{const paper=e.target.value as MksPaper;setMksPaper(paper);savePaperPreference('admin',paper);}}><option value="F4">F4 Landscape (330 × 210 mm)</option><option value="A4">A4 Landscape (297 × 210 mm)</option></select><span className="block text-muted-foreground">Gunakan ukuran kertas yang sama dan skala 100% pada preview cetak.</span></label>}
           <DialogFooter className="gap-2"><Button variant="outline" size="sm" onClick={() => setIsPrintDialogOpen(false)} className="h-7 text-xs">{t('common.cancel')}</Button><Button size="sm" onClick={handlePrint} disabled={!selectedTemplate || mksPrinting} className="h-7 text-xs"><Printer className="h-3 w-3 mr-1" />{t('common.print')}</Button></DialogFooter>
         </DialogContent>
       </Dialog>

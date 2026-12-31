@@ -44,7 +44,7 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
   const stats = bandwidthStats(visible);
   const live = Boolean(last && !query.isError && end - last.time <= POLL_MS * 3);
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
           {[5, 15, 30].map(m => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={`ao-focus rounded-md px-2 py-1 text-xs font-medium ${minutes === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{m} mnt</button>)}
         </div>
       </div>
-      <div className="relative h-[174px] min-w-0">
+      <div className="relative h-[124px] min-w-0">
         {visible.length === 0 ? (
           <div className="flex h-full items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Tidak dapat membaca trafik MikroTik. Periksa koneksi API.' : 'Menunggu sampel trafik pertama…'}</div>
         ) : (
@@ -71,8 +71,8 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
               <XAxis dataKey="time" type="number" domain={[end - minutes * 60000, end]} allowDataOverflow tickFormatter={timeLabel} tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.65 }} axisLine={false} tickLine={false} minTickGap={25} />
               <YAxis width={48} domain={[0, 'auto']} tickFormatter={format} tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.65 }} axisLine={false} tickLine={false} />
               <Tooltip labelFormatter={v => timeLabel(Number(v))} formatter={(v) => typeof v === 'number' ? format(v) + ' Mbps' : '—'} contentStyle={{ background: 'var(--card)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} />
-              <Line type="linear" dataKey="rxMbps" name="RX" stroke={RX} strokeWidth={2} dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
-              <Line type="linear" dataKey="txMbps" name="TX" stroke={TX} strokeWidth={2} dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
+              <Line type="linear" dataKey="rxMbps" name="RX" stroke={RX} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
+              <Line type="linear" dataKey="txMbps" name="TX" stroke={TX} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -96,7 +96,7 @@ function InterfacePicker({ routerId }: { routerId: string }) {
   const enabled = interfaces.filter(i => !i.disabled);
   const active = enabled.find(i => i.name === selected) ?? enabled.find(i => i.running) ?? enabled[0];
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 space-y-1.5">
       <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         Interface
         <select className={selectClass} aria-label="Interface MikroTik" value={active?.name ?? ''} onChange={e => setSelected(e.target.value)} disabled={!enabled.length}>
@@ -105,7 +105,7 @@ function InterfacePicker({ routerId }: { routerId: string }) {
         </select>
         {query.isError && <button type="button" className="ao-focus text-primary underline" onClick={() => query.refetch()}>Coba lagi</button>}
       </label>
-      {active ? <LiveSeries key={active.name} routerId={routerId} interfaceName={active.name} /> : <div className="flex min-h-40 items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Gagal membaca interface MikroTik.' : query.isPending ? 'Membaca interface…' : 'Tidak ada interface yang dapat dipantau.'}</div>}
+      {active ? <LiveSeries key={active.name} routerId={routerId} interfaceName={active.name} /> : <div className="flex min-h-24 items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Gagal membaca interface MikroTik.' : query.isPending ? 'Membaca interface…' : 'Tidak ada interface yang dapat dipantau.'}</div>}
     </div>
   );
 }
@@ -119,7 +119,7 @@ export default function BandwidthMonitorCard({ className }: { className?: string
   const router = routers.find(r => r.id === selected) ?? routers[0];
   return (
     <SectionCard compact className={className} title="Bandwidth TX/RX" description="RX masuk · TX keluar pada interface MikroTik" icon={<Activity />} tone="sky">
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1.5">
         <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           Router
           <select className={selectClass} aria-label="Router MikroTik" value={router?.id ?? ''} onChange={e => setSelected(e.target.value)} disabled={!routers.length}>
@@ -128,7 +128,7 @@ export default function BandwidthMonitorCard({ className }: { className?: string
           </select>
         </label>
         {query.isError && <button type="button" className="ao-focus text-xs text-primary underline" onClick={() => query.refetch()}>Gagal membaca router · Coba lagi</button>}
-        {router ? <InterfacePicker key={router.id} routerId={router.id} /> : <div className="flex min-h-40 items-center justify-center text-center text-xs text-muted-foreground">{query.isPending ? 'Memuat router…' : 'Belum ada router MikroTik aktif dengan konfigurasi API.'}</div>}
+        {router ? <InterfacePicker key={router.id} routerId={router.id} /> : <div className="flex min-h-24 items-center justify-center text-center text-xs text-muted-foreground">{query.isPending ? 'Memuat router…' : 'Belum ada router MikroTik aktif dengan konfigurasi API.'}</div>}
       </div>
     </SectionCard>
   );

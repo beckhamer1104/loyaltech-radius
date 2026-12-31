@@ -23,7 +23,7 @@ import { CyberToastProvider, useToast } from '@/components/cyberpunk/CyberToast'
 import SidebarPushToggle from '@/components/push/SidebarPushToggle';
 import { registerGlobalToast, registerGlobalConfirm } from '@/lib/sweetalert';
 import { formatInTimeZone } from 'date-fns-tz';
-import { getCurrentTimezone } from '@/lib/timezone';
+import './navbar-contrast.css';
 import { UpdateAvailableDialog } from '@/components/admin/UpdateAvailableDialog';
 import { id as localeId } from 'date-fns/locale';
 
@@ -1238,13 +1238,13 @@ function AdminLayoutContent({
             </div>
 
             {/* Global search: pages + customers, invoices, tickets */}
-            <GlobalSearch ref={headerSearchRef} menu={menuEntries} className="hidden md:block w-64 lg:w-80 xl:w-96" />
+            <GlobalSearch ref={headerSearchRef} menu={menuEntries} className="lt-nav-search hidden md:block w-48 lg:w-64 xl:w-80" />
 
             {now && (
-              <div className="hidden 2xl:flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-muted-foreground">
+              <div className="lt-nav-clock hidden xl:flex items-center gap-1.5 rounded-xl border border-teal-600/30 bg-teal-500/10 px-3 py-2 text-teal-800 dark:text-[#2DD4BF]">
                 <Clock className="h-3.5 w-3.5 flex-shrink-0" />
                 <span className="text-xs tabular-nums">
-                  {formatInTimeZone(now, getCurrentTimezone(), 'EEE, d MMM yyyy  HH:mm:ss', { locale: localeId })}
+                  {formatInTimeZone(now, 'Asia/Makassar', 'EEE, d MMM yyyy  HH:mm:ss', { locale: localeId })+' WITA'}
                 </span>
               </div>
             )}
@@ -1252,14 +1252,14 @@ function AdminLayoutContent({
             <div className="flex items-center gap-1">
               <button
                 onClick={() => { setMobileSearch(true); setTimeout(() => mobileSearchRef.current?.focus(), 50); }}
-                className="ao-focus md:hidden flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ao-focus md:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-[#818CF8] hover:bg-indigo-500/20"
                 aria-label="Cari"
               >
                 <Search className="h-[18px] w-[18px]" />
               </button>
-              <PageGuideButton />
-              <ThemeSwitcher />
-              <NotificationDropdown />
+              <div className="lt-nav-guide"><PageGuideButton /></div>
+              <div className="lt-nav-theme"><ThemeSwitcher /></div>
+              <div className="lt-nav-notifications"><NotificationDropdown /></div>
             </div>
 
             {/* User menu */}

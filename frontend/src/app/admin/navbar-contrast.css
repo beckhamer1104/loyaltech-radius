@@ -1,0 +1,13 @@
+
+/* Header accents only; leave popover content and sidebar theme untouched. */
+.lt-nav-search>label>input{background:#818cf818;border-color:#818cf866}
+.lt-nav-search>label>input::placeholder,.lt-nav-search>label>svg,.lt-nav-search>label kbd{color:#4338ca}
+.dark .lt-nav-search>label>input::placeholder,.dark .lt-nav-search>label>svg,.dark .lt-nav-search>label kbd{color:#a5b4fc}
+.lt-nav-guide button[aria-label="Panduan halaman ini"]{color:#0369a1;background:#38bdf818;border:1px solid #38bdf844}
+.lt-nav-theme button[aria-label="Pilih tema tampilan"]{color:#92400e;background:#fbbf2418;border:1px solid #fbbf2444}
+.lt-nav-notifications>div>button{color:#9d174d;background:#f472b618;border:1px solid #f472b644}
+.lt-nav-notifications>div>button>svg{color:inherit}
+.dark .lt-nav-guide button[aria-label="Panduan halaman ini"]{color:#38bdf8}
+.dark .lt-nav-theme button[aria-label="Pilih tema tampilan"]{color:#fbbf24}
+.dark .lt-nav-notifications>div>button{color:#f472b6}
+.lt-nav-guide button[aria-label="Panduan halaman ini"]:hover,.lt-nav-theme button[aria-label="Pilih tema tampilan"]:hover,.lt-nav-notifications>div>button:hover{filter:brightness(1.12)}

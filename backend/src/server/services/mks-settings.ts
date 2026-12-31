@@ -43,13 +43,39 @@ export async function readMksSettings(): Promise<MksSettings> {
   const [branding,agentColors,priceColors] = await Promise.all([readSection('branding',defaults),readSection('agentColors',{}),readSection('priceColors',{})]);
   return {...validateBrand(branding),agentColors:validateColors(agentColors,'agentColors'),priceColors:validateColors(priceColors,'priceColors')};
 }
-export async function saveMksSection(section: unknown,value: unknown) {
-  if (section!=='branding' && section!=='agentColors' && section!=='priceColors') throw new Error('Bagian tidak dikenal');
-  const data = section==='branding'?validateBrand(value):validateColors(value,section);
+// Serialize read/modify/write of the existing agent map across PM2 workers.
+async function withAgentColorLock<T>(fn:()=>Promise<T>):Promise<T> {
+  await mkdir(root,{recursive:true,mode:0o700});
+  const lock=join(root,'agent-colors.lock');
+  const { open }=await import('node:fs/promises');
+  let file:Awaited<ReturnType<typeof open>>|undefined;
+  for(let attempt=0;attempt<100;attempt++){
+    try {file=await open(lock,'wx',0o600);break;}
+    catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;await new Promise(resolve=>setTimeout(resolve,50));}
+  }
+  if(!file)throw new Error('Pengaturan warna sedang dipakai; coba lagi');
+  try{return await fn();}finally{try{await file.close();}finally{await unlink(lock);}}
+}
+async function writeSection(section:Section,data:unknown){
   await mkdir(root,{recursive:true,mode:0o700});
   const tmp=join(root,randomUUID()+'.tmp');
   try {
     await writeFile(tmp,JSON.stringify(data)+'\n',{mode:0o600,flag:'wx'});
     await rename(tmp,join(root,section+'.json'));
   } finally { await unlink(tmp).catch(()=>{}); }
+}
+export async function saveAgentColor(id:string,color:unknown){
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id)||['__proto__','constructor','prototype'].includes(id))throw new Error('ID agen tidak valid');
+  if(color!==null)validateColors({[id]:color},'agentColors');
+  await withAgentColorLock(async()=>{
+    const colors=validateColors(await readSection('agentColors',{}),'agentColors');
+    if(color===null)delete colors[id];else colors[id]=(color as string).toLowerCase();
+    await writeSection('agentColors',colors);
+  });
+}
+export async function saveMksSection(section: unknown,value: unknown) {
+  if (section!=='branding' && section!=='agentColors' && section!=='priceColors') throw new Error('Bagian tidak dikenal');
+  const data = section==='branding'?validateBrand(value):validateColors(value,section);
+  if(section==='agentColors')await withAgentColorLock(()=>writeSection(section,data));
+  else await writeSection(section,data);
 }

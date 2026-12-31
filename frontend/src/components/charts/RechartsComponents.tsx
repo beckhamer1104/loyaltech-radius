@@ -435,6 +435,8 @@ export function RevenueTrendChart({
             name={s.name}
             stroke={s.color}
             strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
             fill={`url(#ao-fill-${s.key})`}
             dot={data.length > 14 ? false : { r: 3, strokeWidth: 2, fill: 'var(--card)' }}
             activeDot={{ r: 5, strokeWidth: 2, fill: 'var(--card)' }}

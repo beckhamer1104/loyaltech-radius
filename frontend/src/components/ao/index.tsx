@@ -168,7 +168,7 @@ export function MiniStat({ label, value, icon, tone = 'slate', href }: { label: 
       </div>
     </>
   );
-  const cls = 'flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors duration-150';
+  const cls = 'lt-ao-mini flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors duration-150';
   return href ? <Link href={href} className={cn(cls, 'hover:border-primary/40 ao-focus')}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -178,7 +178,7 @@ export function QuickActionCard({ label, href, icon, tone = 'blue' }: { label: s
     <Link
       href={href}
       className={cn(
-        'ao-focus group flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 py-3 text-center',
+        'lt-ao-action ao-focus group flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 py-3 text-center',
         'transition-[border-color,box-shadow] duration-200 hover:border-primary/35 hover:shadow-[var(--ao-shadow-md)]',
         toneClass[tone],
       )}
@@ -292,7 +292,7 @@ export function SearchField({
 // ── States ───────────────────────────────────────────────────────────────────
 export function EmptyState({ title, description, icon, action, compact }: { title: string; description?: string; icon?: IconEl; action?: React.ReactNode; compact?: boolean }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center text-center', compact ? 'gap-1.5 py-8' : 'gap-2 py-12')}>
+    <div className={cn('lt-ao-empty flex flex-col items-center justify-center text-center', compact ? 'gap-1.5 py-8' : 'gap-2 py-12')}>
       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         {icon ? React.cloneElement(icon, { className: 'h-5 w-5' }) : <Inbox className="h-5 w-5" />}
       </span>

@@ -1,7 +1,7 @@
 'use client';
 
-import { MksVoucherSettings } from '@/components/MksVoucherSettings';
-import { useState } from 'react';
+import { agentColor, previewMksAgent, type MksPreferences } from '@/lib/utils/mksNative.mjs';
+import { useState, useEffect } from 'react';
 import { showSuccess, showError, showConfirm } from '@/lib/sweetalert';
 import { Plus, Pencil, Trash2, Eye, Wallet, DollarSign, RefreshCw, Search } from 'lucide-react';
 import { PageHeader, Panel, StatStrip, StatusPill, Segmented, EmptyState, LoadingBlock, inputCls, btnPrimary, btnSecondary, btnGhost, btnDanger, btnIcon } from '@/components/kepegawaian/ui';
@@ -81,6 +81,18 @@ export default function AgentPage() {
   // ─── React Query: Agents list ────────────────────────────────────────────────
   const { data: agentsData, isLoading: loading, refetch: refetchAgents } = useApiQuery<{ agents: Agent[] }>('/api/hotspot/agents');
   const agents = agentsData?.agents || [];
+  const [mksPrefs,setMksPrefs]=useState<MksPreferences|null>(null);
+  const [mksError,setMksError]=useState(false);
+  const [manualColor,setManualColor]=useState(false);
+  const [colorTouched,setColorTouched]=useState(false);
+  const [colorHex,setColorHex]=useState('#475569');
+  const [preview,setPreview]=useState('');
+  const [saving,setSaving]=useState(false);
+  const loadColors=()=>{setMksError(false);apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings?edit=1',{cache:'no-store'}).then(r=>setMksPrefs(r.settings)).catch(()=>setMksError(true));};
+  useEffect(loadColors,[]);
+  const colorFor=(id:string)=>mksPrefs?.agentColors?.[id]||agentColor(id);
+  const indicator=(id:string)=>mksPrefs&&<span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><span className="inline-block h-3 w-3 rounded border border-border" style={{backgroundColor:colorFor(id)}}/> {mksPrefs.agentColors?.[id]?'Manual':'Otomatis'} {colorFor(id)}</span>;
+
 
   // ─── React Query: Routers (reference data - 5min stale) ─────────────────────
   const { data: routersData } = useApiQuery<{ routers: Router[] }>('/api/network/routers', { staleTime: 5 * 60 * 1000 });
@@ -116,16 +128,40 @@ export default function AgentPage() {
     isActive: true,
   });
 
+  useEffect(()=>{
+    if(!isDialogOpen||!mksPrefs)return;
+    try{setPreview(previewMksAgent(formData.name,editingAgent?.id||'preview',manualColor&&/^#[0-9a-f]{6}$/i.test(colorHex)?colorHex:agentColor(editingAgent?.id||'preview'),mksPrefs));}
+    catch{setPreview('');}
+  },[isDialogOpen,formData.name,editingAgent?.id,manualColor,colorHex,mksPrefs]);
+
+  useEffect(()=>{if(isDialogOpen&&editingAgent&&mksPrefs&&!colorTouched){setManualColor(Boolean(mksPrefs.agentColors?.[editingAgent.id]));setColorHex(mksPrefs.agentColors?.[editingAgent.id]||agentColor(editingAgent.id));}},[isDialogOpen,editingAgent,mksPrefs,colorTouched]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(saving)return;
+    if(mksPrefs&&manualColor&&!/^#[0-9a-f]{6}$/i.test(colorHex)){await showError('Masukkan warna HEX #RRGGBB yang valid');return;}
+    setSaving(true);
     try {
       const url = '/api/hotspot/agents';
       const method = editingAgent ? 'PUT' : 'POST';
       const payload = { ...formData, ...(editingAgent && { id: editingAgent.id }) };
-      await apiAdmin(url, {
+      const result = await apiAdmin<{agent:Agent}>(url, {
         method,
         body: JSON.stringify(payload),
       });
+      // Agent record is already saved; if the color write fails, retry as edit,
+      // never create a duplicate agent.
+      if(mksPrefs&&colorTouched){
+        try{
+          const colors=await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{method:'PATCH',body:JSON.stringify({agentId:result.agent.id,color:manualColor?colorHex:null})});
+          setMksPrefs(colors.settings);
+        }catch{
+          setEditingAgent(result.agent);
+          queryClient.invalidateQueries({queryKey:agentsQueryKey});
+          await showError('Data agen tersimpan, tetapi warna belum tersimpan. Coba simpan lagi.');
+          return;
+        }
+      }
       setIsDialogOpen(false);
       setEditingAgent(null);
       resetForm();
@@ -133,11 +169,12 @@ export default function AgentPage() {
       await showSuccess(editingAgent ? t('common.updated') : t('common.created'));
     } catch (error: unknown) {
       await showError((error instanceof Error ? error.message : String(error)) || t('agent.failedSaveAgent'));
-    }
+    }finally{setSaving(false);}
   };
 
   const handleEdit = (agent: Agent) => {
     setEditingAgent(agent);
+    setColorTouched(false);setManualColor(Boolean(mksPrefs?.agentColors?.[agent.id]));setColorHex(colorFor(agent.id));
     setFormData({
       name: agent.name,
       phone: agent.phone,
@@ -165,6 +202,7 @@ export default function AgentPage() {
   };
 
   const resetForm = () => {
+    setColorTouched(false);setManualColor(false);setColorHex('#475569');setPreview('');
     setFormData({ name: '', phone: '', email: '', address: '', routerId: '', isActive: true });
   };
 
@@ -333,7 +371,7 @@ export default function AgentPage() {
           }
         />
 
-        <details className="ao-card p-2"><summary className="cursor-pointer text-sm font-medium">Pengaturan warna voucher MKS V4.5</summary><MksVoucherSettings section="agentColors" /></details>
+        {mksError&&<div className="ao-card p-2 text-xs text-muted-foreground">Warna voucher tidak dapat dimuat. <button type="button" className="text-primary underline" onClick={loadColors}>Coba lagi</button></div>}
         <StatStrip
           className="sm:grid-cols-2 lg:grid-cols-4"
           items={[
@@ -406,7 +444,7 @@ export default function AgentPage() {
                         <h3 className="truncate text-base font-semibold text-foreground">{agent.name}</h3>
                         {statusPill(agent)}
                       </div>
-                      <p className="mt-0.5 truncate text-sm text-muted-foreground">{agent.phone}{agent.email ? `, ${agent.email}` : ''}</p>
+                      {indicator(agent.id)}<p className="mt-0.5 truncate text-sm text-muted-foreground">{agent.phone}{agent.email ? `, ${agent.email}` : ''}</p>
                       <p className="truncate text-sm text-muted-foreground">Router: {routerLabel(agent)}</p>
                     </div>
                   </div>
@@ -474,7 +512,7 @@ export default function AgentPage() {
                           <input type="checkbox" checked={selectedAgents.includes(agent.id)} onChange={() => toggleSelectAgent(agent.id)} aria-label={`Pilih ${agent.name}`} className="h-4 w-4 rounded border-border" />
                         </td>
                         <td className="px-3 py-3">
-                          <div className="font-medium text-foreground">{agent.name}</div>
+                          <div className="font-medium text-foreground">{agent.name}</div>{indicator(agent.id)}
                           <div className="text-xs text-muted-foreground">{agent.phone}{agent.email ? `, ${agent.email}` : ''}</div>
                         </td>
                         <td className="px-3 py-3">
@@ -551,6 +589,18 @@ export default function AgentPage() {
                   {routers.map((router) => (<option key={router.id} value={router.id} className="dark:bg-card">{router.name} ({router.nasname})</option>))}
                 </ModalSelect>
               </div>
+              <div className="rounded-lg border border-border p-3 space-y-2">
+                <ModalLabel>Warna diagonal voucher MKS</ModalLabel>
+                {mksPrefs?<><div className="flex flex-wrap items-center gap-2">
+                  <select aria-label="Mode warna agen" className="rounded-md border border-border bg-background p-2 text-xs" value={manualColor?'manual':'auto'} onChange={e=>{setColorTouched(true);setManualColor(e.target.value==='manual');}}><option value="auto">Otomatis</option><option value="manual">Manual</option></select>
+                  <input aria-label="Pilih warna agen" type="color" disabled={!manualColor} value={manualColor&&/^#[0-9a-f]{6}$/i.test(colorHex)?colorHex:agentColor(editingAgent?.id||'preview')} onChange={e=>{setColorTouched(true);setColorHex(e.target.value);}}/>
+                  <input aria-label="Kode HEX warna agen" className="w-24 rounded-md border border-border bg-background p-2 text-xs" disabled={!manualColor} value={manualColor?colorHex:agentColor(editingAgent?.id||'preview')} maxLength={7} onChange={e=>{setColorTouched(true);setColorHex(e.target.value);}}/>
+                  <button type="button" className="text-xs text-primary underline" onClick={()=>{setColorTouched(true);setManualColor(false);setColorHex(agentColor(editingAgent?.id||'preview'));}}>Reset</button>
+                </div>
+                {!editingAgent&&!manualColor&&<p className="text-xs text-muted-foreground">Warna otomatis final ditentukan setelah ID agen dibuat.</p>}
+                {preview&&<iframe title="Preview warna voucher (contoh)" sandbox="" srcDoc={preview} width={192} height={100} className="block border-0" />}
+                </>:<p className="text-xs text-muted-foreground">{mksError?'Pengaturan warna gagal dimuat.':'Memuat warna…'} <button type="button" className="text-primary underline" onClick={loadColors}>Coba lagi</button></p>}
+              </div>
               {editingAgent && (
                 <div>
                   <ModalLabel>{t('common.status')}</ModalLabel>
@@ -563,7 +613,7 @@ export default function AgentPage() {
             </ModalBody>
             <ModalFooter>
               <ModalButton type="button" variant="secondary" onClick={() => { setIsDialogOpen(false); setEditingAgent(null); resetForm(); }}>{t('common.cancel')}</ModalButton>
-              <ModalButton type="submit" variant="primary">{editingAgent ? t('common.update') : t('common.create')}</ModalButton>
+              <ModalButton type="submit" variant="primary" disabled={saving}>{editingAgent ? t('common.update') : t('common.create')}</ModalButton>
             </ModalFooter>
           </form>
         </SimpleModal>
