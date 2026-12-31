@@ -1,4 +1,4 @@
-name: LoyalTech MKS validation and build
+name: LoyalTech MKS local and remote build
 on:
   push:
     branches: [loyaltech-production]
@@ -19,7 +19,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:1
       NEXTAUTH_SECRET: ci-build-only-not-a-production-secret
       NEXTAUTH_URL: http://localhost:3000
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://192.168.11.50
       NEXT_PUBLIC_API_URL: ''
       CRON_SECRET: ci-build-only
       AGENT_JWT_SECRET: ci-build-only
@@ -49,23 +49,55 @@ jobs:
         run: |
           pnpm exec next build
           node scripts/postbuild.js
-      - name: Verify standalone build and package
+      - name: Stage local frontend and backend
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-stage"/{frontend,backend,remote}
+          mv frontend/.next "$RUNNER_TEMP/release-stage/frontend/.next"
+          mv backend/.next "$RUNNER_TEMP/release-stage/backend/.next"
+      - name: Apply isolated remote frontend patch
+        run: python3 deploy/loyaltech-remote/patch.py "$PWD"
+      - name: Build remote frontend
+        working-directory: frontend
+        env:
+          NEXTAUTH_URL: https://loyaltech.tail69b8fa.ts.net:10000/salfanet/api/auth
+          NEXTAUTH_URL_INTERNAL: http://127.0.0.1:3010/salfanet/api/auth
+          NEXT_PUBLIC_APP_URL: https://loyaltech.tail69b8fa.ts.net:10000/salfanet
+          NEXT_PUBLIC_API_URL: /salfanet
+          SERVER_API_URL: http://127.0.0.1:3001
+          BACKEND_URL: http://127.0.0.1:3001
+        run: |
+          pnpm exec next build
+          node scripts/postbuild.js
+      - name: Smoke test prefixed remote app
+        env:
+          NEXTAUTH_URL: https://loyaltech.tail69b8fa.ts.net:10000/salfanet/api/auth
+          NEXTAUTH_URL_INTERNAL: http://127.0.0.1:3010/salfanet/api/auth
+          NEXT_PUBLIC_API_URL: /salfanet
+          SERVER_API_URL: http://127.0.0.1:3001
+          BACKEND_URL: http://127.0.0.1:3001
+        run: bash deploy/loyaltech-remote/smoke.sh
+      - name: Verify and package all three standalone builds
         shell: bash
         run: |
           set -euo pipefail
-          for app in backend frontend; do
-            test -s "$app/.next/BUILD_ID"
-            test -s "$app/.next/standalone/$app/server.js"
-            cmp "$app/.next/BUILD_ID" "$app/.next/standalone/$app/.next/BUILD_ID"
-            node --check "$app/.next/standalone/$app/server.js"
+          mv frontend/.next "$RUNNER_TEMP/release-stage/remote/.next"
+          for app in backend frontend remote; do
+            inner=$app
+            if [[ $app == remote ]]; then inner=frontend; fi
+            dir="$RUNNER_TEMP/release-stage/$app/.next"
+            test -s "$dir/BUILD_ID"
+            test -s "$dir/standalone/$inner/server.js"
+            cmp "$dir/BUILD_ID" "$dir/standalone/$inner/.next/BUILD_ID"
+            node --check "$dir/standalone/$inner/server.js"
           done
           mkdir -p output
           printf '%s\n' "$GITHUB_SHA" > output/COMMIT
-          tar --exclude='backend/.next/cache' --exclude='frontend/.next/cache' --exclude='*/.env' --exclude='*/.env.local' -czf output/salfanet-build.tar.gz backend/.next frontend/.next
+          tar -C "$RUNNER_TEMP/release-stage" --exclude='*/.next/cache' --exclude='*/.env' --exclude='*/.env.local' --exclude='*/.env.production*' -czf output/salfanet-build.tar.gz backend/.next frontend/.next remote/.next
           (cd output && sha256sum COMMIT salfanet-build.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: salfanet-loyaltech-${{ github.sha }}
+          name: salfanet-loyaltech-dual-${{ github.sha }}
           path: output/
           if-no-files-found: error
           retention-days: 7
