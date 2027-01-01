@@ -5,7 +5,6 @@ import re, sys, json
 root=Path(sys.argv[1])
 front=root/'frontend'
 prefix='/salfanet'
-origin='https://loyaltech.tail69b8fa.ts.net:10000'
 assert json.loads((root/'package.json').read_text())['version']=='5.52.0'
 def edit(rel,fn):
     p=front/rel; s=p.read_text(); t=fn(s)
@@ -31,7 +30,7 @@ def auth(s):
     s=replace(s,"error: '/admin/login'","error: '/salfanet/admin/login'")
     s=replace(s,'callbacks: {','''callbacks: {
     async redirect({ url }) {
-      const origin = 'https://loyaltech.tail69b8fa.ts.net:10000';
+      const origin = new URL(process.env.NEXTAUTH_URL!).origin;
       try {
         const u = new URL(url, origin);
         if (u.origin === origin && (u.pathname === '/salfanet/admin' || u.pathname.startsWith('/salfanet/admin/'))) return u.href;
@@ -42,9 +41,9 @@ def auth(s):
     return replace(s,'req: nextRequest,','req: nextRequest,\n      cookieName: "__Secure-salfanet.session-token",')
 edit('src/server/auth/config.ts',auth)
 def middleware(s):
-    s=replace(s,"new URL('/activate', req.url)","new URL('/salfanet/activate', '"+origin+"')")
-    s=replace(s,"new URL('/admin/login?error=config', req.url)","new URL('/salfanet/admin/login?error=config', '"+origin+"')")
-    s=replace(s,"new URL('/admin/login', req.url)","new URL('/salfanet/admin/login', '"+origin+"')")
+    s=replace(s,"new URL('/activate', req.url)","new URL('/salfanet/activate', new URL(process.env.NEXTAUTH_URL!).origin)")
+    s=replace(s,"new URL('/admin/login?error=config', req.url)","new URL('/salfanet/admin/login?error=config', new URL(process.env.NEXTAUTH_URL!).origin)")
+    s=replace(s,"new URL('/admin/login', req.url)","new URL('/salfanet/admin/login', new URL(process.env.NEXTAUTH_URL!).origin)")
     s=replace(s,'getToken({ req, secret })','getToken({ req, secret, cookieName: "__Secure-salfanet.session-token" })')
     return replace(s,"loginUrl.searchParams.set('callbackUrl', pathname);","loginUrl.searchParams.set('callbackUrl', '/salfanet' + pathname);")
 edit('src/middleware.ts',middleware)
