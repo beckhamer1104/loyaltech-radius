@@ -1,6 +1,6 @@
 import 'server-only';
 import { RouterOSAPI } from 'node-routeros';
-import { LicenseError, makeRouterDeviceId } from './core.mjs';
+import { LicenseError, isChrBoardName, makeRouterDeviceId } from './core.mjs';
 import { licenseStore } from './store';
 
 type RouterCredentials = {ipAddress:string; username:string|null; password:string|null; port:number};
@@ -22,7 +22,7 @@ function row(rows:unknown):Record<string,unknown>{
 export async function identifyConnectedRouter(api:RouterReader):Promise<RouterIdentity>{
   const resource=row(await deadline(api.write('/system/resource/print',['=.proplist=board-name']),3500));
   const boardName=String(resource['board-name']??'').trim();
-  if(boardName.toUpperCase()==='CHR'){
+  if(isChrBoardName(boardName)){
     const license=row(await deadline(api.write('/system/license/print',['=.proplist=system-id']),3500));
     return {kind:'chr',model:'CHR',deviceId:makeRouterDeviceId('chr',license['system-id'])};
   }

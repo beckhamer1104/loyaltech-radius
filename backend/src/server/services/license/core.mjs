@@ -26,6 +26,11 @@ export function makeServerMachineId(machineId, installationId) {
     fail('MACHINE_ID_UNAVAILABLE', 'Identitas sistem atau instalasi tidak valid.');
   return hash('LT-server-v1\0' + machine + '\0' + install);
 }
+// RouterOS CHR can report a hypervisor-specific board name (e.g. CHR QEMU ...).
+// Match the complete leading CHR token; never use the board name as the device ID.
+export function isChrBoardName(boardName) {
+  return typeof boardName === 'string' && /^CHR(?:\s|$)/i.test(boardName.trim());
+}
 export function makeRouterDeviceId(kind, rawIdentifier) {
   if (kind !== 'routerboard' && kind !== 'chr') fail('DEVICE_ID_UNAVAILABLE', 'Tipe perangkat tidak didukung.');
   const id = String(rawIdentifier ?? '').trim().toUpperCase();

@@ -4,7 +4,7 @@ import { generateKeyPairSync, sign, randomUUID } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, symlinkSync, chmodSync, readdirSync, cpSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { LicenseStore, verifyLicense, keyIdForKey, makeServerMachineId, makeRouterDeviceId } from '../src/server/services/license/core.mjs';
+import { LicenseStore, verifyLicense, keyIdForKey, makeServerMachineId, isChrBoardName, makeRouterDeviceId } from '../src/server/services/license/core.mjs';
 
 const CREATED=Date.parse('2027-01-01T00:00:00.000Z');
 const MACHINE='0123456789abcdef0123456789abcdef';
@@ -40,6 +40,18 @@ test('RouterBOARD serial case stable; CHR separate namespace; invalid identity r
   assert.equal(makeRouterDeviceId('routerboard','rb12abc'),makeRouterDeviceId('routerboard','RB12ABC'));
   assert.notEqual(makeRouterDeviceId('routerboard','AB-CD'),makeRouterDeviceId('chr','AB-CD'));
   for(const id of [null,undefined,'','UNKNOWN','00000','192.168.0.1'])assert.throws(()=>makeRouterDeviceId('chr',id),code('DEVICE_ID_UNAVAILABLE'));
+});
+test('CHR board classifier recognizes the real QEMU name without matching unrelated boards',()=>{
+  for(const board of ['CHR','chr',' CHR ','CHR QEMU Standard PC (i440FX + PIIX, 1996)','CHR VMware','chr Hyper-V']) {
+    assert.equal(isChrBoardName(board),true,board);
+  }
+  for(const board of [null,undefined,{},'', 'CHRouter','CHR123','RB951G-2HnD','x86','xCHR','Router CHR']) {
+    assert.equal(isChrBoardName(board),false,String(board));
+  }
+  const systemId='AbCd1234XYZ';
+  assert.equal(makeRouterDeviceId('chr',systemId),makeRouterDeviceId('chr',systemId.toUpperCase()));
+  assert.notEqual(makeRouterDeviceId('chr',systemId),makeRouterDeviceId('routerboard',systemId));
+  assert.throws(()=>makeRouterDeviceId('chr',undefined),code('DEVICE_ID_UNAVAILABLE'));
 });
 test('Production trust anchor absent: fails closed without private/test key',t=>{
   const {store,newToken}=lab(t,{});
