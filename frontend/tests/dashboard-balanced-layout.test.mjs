@@ -25,6 +25,11 @@ test('dashboard keeps all sections/actions and source uses balanced grid', () =>
     assert.ok(bandwidth.includes(value), value);
   }
   assert.ok(!source.includes('items-start lg:grid-cols-2'));
+  assert.match(bandwidth, /action=\{<div className="lt-bandwidth-controls/);
+  assert.match(bandwidth, /<RouterBandwidth key=\{router.id\}/);
+  assert.match(bandwidth, /<LiveSeries key=\{active.name\}/);
+  assert.match(css, /@container lt-bandwidth \(min-width: 600px\)/);
+  assert.match(css, /\.lt-bandwidth-plot \{ height: 116px; \}/);
 });
 
 // Geometry fixture with the same grid, section header, badge, and list DOM
@@ -48,12 +53,13 @@ test('Chromium aligned cards and overflow across desktop, tablet and phone conte
   .lt-bandwidth-controls label{flex-wrap:wrap}.lt-bandwidth-controls select{min-width:0;max-width:100%}
   .lt-ao-action{justify-content:center;text-align:center} .dark{color:#e5e7eb;background:#111827}`;
   const section = (title, text) => `<section class="ao-card"><header><div><span class="ao-tone-icon">•</span><div style="min-width:0"><h2>${title}</h2><p>Deskripsi informasi</p></div></div><div><span class="ao-tone-icon rounded-full">1234567 Voucher Terjual</span></div></header><div>${text}</div></section>`;
+  const bandwidthCard = '<section class="ao-card lt-dashboard-bandwidth"><header><div><span class="ao-tone-icon">•</span><div><h2>Bandwidth TX/RX</h2><p>RX masuk · TX keluar pada interface MikroTik</p></div></div><div><div class="lt-bandwidth-controls"><label>Router<select><option>Router sangat panjang untuk pengujian</option></select></label><label>Interface<select><option>Interface panjang untuk pengujian</option></select></label></div></div></header><div><div>RX 12 Mbps TX 4 Mbps • Live</div><div class="lt-bandwidth-plot">Chart region test</div><div>RX Avg · TX Avg</div></div></section>';
   const stat = (name) => `<div class="ao-stat"><div><span>•</span><p>${name}</p></div><p>Rp 99.999.999.999</p><p>Informasi bulanan</p></div>`;
   const dashboard = (viewport,width,theme) => `<div class="${theme}"><main data-viewport="${viewport}" data-width="${width}" style="width:${width}px" class="lt-dashboard-compact">
   <section class="ao-card ao-hero lt-dashboard-hero">Selamat malam, Super Administrator</section>
   <div class="lt-dashboard-grid lt-dashboard-primary">${['Total Pelanggan','Pelanggan Aktif','Tagihan Belum Dibayar','Pendapatan','Registrasi Menunggu'].map(stat).join('')}</div>
   <div class="lt-dashboard-grid lt-dashboard-mini">${Array.from({length:6},()=>'<div class="lt-ao-mini"><span>•</span><div>Sesi hotspot aktif<br>Rp 999999999999999999</div></div>').join('')}</div>
-  <div class="lt-dashboard-grid lt-dashboard-network lt-dashboard-pair">${section('Ringkasan Jaringan','Sesi PPPoE<br>Sesi Hotspot')}${section('Bandwidth TX/RX','<div class="lt-bandwidth-controls"><label>Router<select><option>Router sangat panjang untuk pengujian</option></select></label><div class="lt-bandwidth-interface"><label>Interface<select><option>Interface panjang untuk pengujian</option></select></label><div class="lt-bandwidth-wide" style="height:200px">Menunggu sampel</div></div></div>')}</div>
+  <div class="lt-dashboard-grid lt-dashboard-network lt-dashboard-pair">${section('Ringkasan Jaringan','Sesi PPPoE<br>Sesi Hotspot')}${bandwidthCard}</div>
   <div class="lt-dashboard-grid lt-dashboard-finance">${section('Tren Keuangan','<div style="height:216px">Chart region test</div>')}${section('Status Pelanggan','Belum ada data')}</div>
   <div class="lt-dashboard-grid lt-dashboard-activities">${section('Aktivitas Pembayaran','<div class="lt-ao-empty">Belum ada pembayaran tercatat</div>')}${section('Perlu Tindakan','Tidak ada tagihan mendekati jatuh tempo')}${section('Penjualan Voucher Agen','<div style="height:180px">Agen</div>')}${section('Pelanggan Baru','<ul class="lt-dashboard-customer-list"><li><dl class="lt-dashboard-customer-details"><dt>Username</dt><dd>usernamepanjangtanpaspasi123456789</dd><dt>Paket</dt><dd>Profil dengan nama yang panjang</dd></dl></li></ul>')}</div>
   <div class="lt-dashboard-grid lt-dashboard-actions">${Array.from({length:8},()=>'<div class="lt-ao-action">Pembayaran Manual</div>').join('')}</div>
@@ -64,6 +70,15 @@ test('Chromium aligned cards and overflow across desktop, tablet and phone conte
    for(const main of document.querySelectorAll('main')){
      const width=Number(main.dataset.width);
      const expect={primary:width>=1000?5:width>=660?3:width>=360?2:1,mini:width>=1000?6:width>=660?3:width>=360?2:1,network:width>=900?2:1,finance:width>=900?2:1,activities:width>=1080?4:width>=660?2:1,actions:width>=1080?8:width>=660?4:width>=360?2:1};
+     const card=main.querySelector('.lt-dashboard-bandwidth');
+     const title=card.querySelector('header > div:first-child').getBoundingClientRect();
+     const controls=card.querySelector('.lt-bandwidth-controls').getBoundingClientRect();
+     const plot=card.querySelector('.lt-bandwidth-plot').getBoundingClientRect();
+     const wide=card.clientWidth>=600;
+     if(wide&&!(controls.left>=title.right-1&&close((controls.top+controls.bottom)/2,(title.top+title.bottom)/2)))errors.push('bandwidth header alignment '+width);
+     if(!wide&&controls.top<title.bottom-1)errors.push('bandwidth header wrap '+width);
+     if(!close(plot.height,wide?116:142))errors.push('bandwidth compact plot height '+width);
+     for(const select of card.querySelectorAll('select'))if(select.getBoundingClientRect().width<30)errors.push('bandwidth selector too narrow '+width);
      if(main.scrollWidth>main.clientWidth+1)errors.push('main overflow '+width);
      for(const [name,count] of Object.entries(expect)){
        const grid=main.querySelector('.lt-dashboard-'+name),cards=[...grid.children];

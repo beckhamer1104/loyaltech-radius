@@ -1329,13 +1329,9 @@ function renderCard(v,company,image){
  // Preserve the original side-by-side credentials for short codes. For longer
  // credentials use the full width of the left column, without splitting a code.
  const stacked=dual&&Math.max(v.code.length,v.pass.length)>8;
- // Use otherwise empty vertical space for the most common short single-code
- // vouchers, without changing the original card or the dual/limited layouts.
- const roomySingle=!dual&&v.code.length>0&&v.code.length<=8&&limits.length===0;
- const roomyCodeSize=Math.min(20,(/^\d+$/.test(v.code)?120:88)/Math.max(1,v.code.length)).toFixed(2);
  const code=(label,value,dual)=>'<div><div class="lt-mks-label">'+label+'</div><div class="lt-mks-code'+(value.length>(dual?16:20)?' extra-long':value.length>(dual?8:12)?' long':'')+'"'+(stacked?' style="--lt-code-size:'+Math.min(7.2,96/Math.max(1,value.length)).toFixed(2)+'px"':'')+'>'+esc(value)+'</div></div>';
  const qr=safeImage(image);if(!qr)throw new Error('QR tidak berhasil dibuat.');
- return '<article class="lt-mks-card"'+(roomySingle?' data-roomy-single="true"':'')+' style="'+(roomySingle?'--lt-roomy-code-size:'+roomyCodeSize+'px;':'')+'--lt-price:'+color+';--lt-ink:'+readableInk(color)+';--lt-agent:'+ac+';--lt-agent-tint:'+agentTint(ac)+'">'+
+ return '<article class="lt-mks-card" style="--lt-price:'+color+';--lt-ink:'+readableInk(color)+';--lt-agent:'+ac+';--lt-agent-tint:'+agentTint(ac)+'">'+
  '<div class="lt-mks-head"><div class="lt-mks-brand">'+(logo?'<img class="lt-mks-logo" src="'+esc(logo)+'" alt="">':'<span class="lt-mks-logo lt-mks-logo-fallback">LT</span>')+
  '<div class="lt-mks-brandcopy"><div class="lt-mks-wordmark">'+esc(brand)+'</div>'+(slogan?'<div class="lt-mks-slogan">'+esc(slogan)+'</div>':'')+'</div></div><div class="lt-mks-price"><small>Rp </small>'+money(v.price)+'</div></div>'+
  '<div class="lt-mks-body"><div class="lt-mks-left'+(limits.length?'':' unlimited')+'"><div class="lt-mks-creds'+(dual?' dual':'')+(stacked?' stacked':'')+'">'+code(dual?'USERNAME':'VOUCHER',v.code,dual)+(dual?code('PASSWORD',v.pass,dual):'')+'</div>'+
@@ -1380,23 +1376,6 @@ const LAYOUT_CSS=`
 .lt-mks-grid .lt-mks-creds.dual.stacked{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto;min-height:28px}
 .lt-mks-grid .lt-mks-creds.dual.stacked>div+div{border-left:0;border-top:1px solid #888}
 .lt-mks-grid .lt-mks-creds.dual.stacked .lt-mks-code{font-size:var(--lt-code-size);line-height:8px;white-space:nowrap;overflow-wrap:normal;overflow:visible}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-head{height:29px;padding:3px 4px 2px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-logo{width:22px;height:22px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-brandcopy{max-width:82px;line-height:10px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-wordmark{font-size:8.5px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-slogan{font-size:6px;line-height:7px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-price{font-size:20px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-price small{font-size:9px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-body{grid-template-columns:minmax(0,1fr) 88px;gap:2px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-left.unlimited{justify-content:space-evenly;padding:2px 0;gap:2px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-creds{min-height:34px;padding-bottom:2px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-label{font-size:8px;line-height:10px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-code{font-size:var(--lt-roomy-code-size);line-height:1.1;white-space:nowrap;overflow-wrap:normal}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-meta{font-size:8.5px;line-height:11px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-how{font-size:8px;line-height:10px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-qr{width:78px;height:78px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-qr-label{font-size:6px;line-height:7px}
-.lt-mks-grid.lt-roomy [data-roomy-single] .lt-mks-footer{height:14px;font-size:7.5px;line-height:9px}
 .lt-mks-grid.lt-plain .lt-mks-card:before{display:none}
 .lt-mks-grid.lt-plain .lt-mks-footer{background:white;color:var(--lt-price);border-top:1px solid var(--lt-price)}
 .lt-mks-grid.lt-no-border .lt-mks-card{border-color:transparent}
@@ -1407,8 +1386,7 @@ const LAYOUT_CSS=`
 function printDocument(vouchers,company,makeImage=qrImage,paper){
  const l=calculatePrintLayout(paper),o=l.options;
  const cards=vouchers.map(v=>{const row={...v,loginURL:company.preferences?.loginURL||'http://loyaltech.gtlo/login'};return renderCard(row,company,makeImage(row));});
- const roomy=o.mode==='fit'&&o.autoFit&&!l.portraitCard&&l.baseHeight>=136&&l.baseWidth>=189;
- const gridClass='lt-mks-grid'+(o.mode==='fit'&&o.autoFit?' lt-fit':'')+(l.portraitCard?' lt-tall':'')+(!o.background?' lt-plain':'')+(!o.border?' lt-no-border':'')+(o.cutLines?' lt-cut':'')+(roomy?' lt-roomy':'');
+ const gridClass='lt-mks-grid'+(o.mode==='fit'&&o.autoFit?' lt-fit':'')+(l.portraitCard?' lt-tall':'')+(!o.background?' lt-plain':'')+(!o.border?' lt-no-border':'')+(o.cutLines?' lt-cut':'');
  let sheets='';
  for(let i=0;i<cards.length;i+=l.perPage)sheets+='<section class="lt-mks-sheet"><div class="'+gridClass+'">'+cards.slice(i,i+l.perPage).map(card=>'<div class="lt-mks-slot">'+card+'</div>').join('')+'</div></section>';
  const mm=n=>Number(n.toFixed(5))+'mm';

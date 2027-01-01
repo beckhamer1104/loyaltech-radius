@@ -165,21 +165,3 @@ test('live 14-character username/password use full-width credential rows without
   assert.match(html,/--lt-code-size:6\.86px/);
  }
 });
-
-test('roomy Fit to Page enlarges short single codes and QR without changing pagination or other modes',()=>{
- const simple=admin({code:'123456',profile:{...profile,usageQuota:0,usageDuration:0}});
- const limited=admin({code:'654321'});
- const dual=admin({code:'112233',password:'998877',voucherType:'different',profile:{...profile,usageQuota:0,usageDuration:0}});
- for(const paper of ['F4','A4']){
-  const html=printDocument([simple,limited,dual],{},()=>image,{paper,mode:'fit'});
-  assert.match(html,/class="lt-mks-grid lt-fit lt-roomy"/);
-  assert.equal((html.match(/data-roomy-single="true"/g)||[]).length,1);
-  assert.match(html,/--lt-roomy-code-size:20\.00px/);
-  assert.match(html,/\[data-roomy-single\] \.lt-mks-qr\{width:78px;height:78px\}/);
-  assert.equal(calculatePrintLayout({paper,mode:'fit'}).perPage,20);
-  for(const mode of ['original','flow']){
-   const original=printDocument([simple],{},()=>image,{paper,mode});
-   assert.doesNotMatch(original,/class="lt-mks-grid[^"]*lt-roomy/);
-  }
- }
-});

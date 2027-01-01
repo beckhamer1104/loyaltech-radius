@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Activity, ArrowDown, ArrowUp } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { SectionCard, StatusPill } from '@/components/ao';
@@ -44,7 +44,7 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
   const stats = bandwidthStats(visible);
   const live = Boolean(last && !query.isError && end - last.time <= POLL_MS * 3);
   return (
-    <div className="lt-bandwidth-wide min-w-0 space-y-2">
+    <div className="lt-bandwidth-wide min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
           {[5, 15, 30].map(m => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={`ao-focus rounded-md px-2 py-1 text-xs font-medium ${minutes === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{m} mnt</button>)}
         </div>
       </div>
-      <div className="relative h-[200px] min-w-0">
+      <div className="lt-bandwidth-plot relative min-w-0">
         {visible.length === 0 ? (
           <div className="flex h-full items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Tidak dapat membaca trafik MikroTik. Periksa koneksi API.' : 'Menunggu sampel trafik pertama…'}</div>
         ) : (
@@ -69,7 +69,7 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
             <LineChart data={visible} margin={{ top: 6, right: 6, bottom: 0, left: -8 }}>
               <CartesianGrid stroke="currentColor" strokeOpacity={0.10} strokeDasharray="4 4" />
               <XAxis dataKey="time" type="number" domain={[end - minutes * 60000, end]} allowDataOverflow tickFormatter={timeLabel} tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.65 }} axisLine={false} tickLine={false} minTickGap={25} />
-              <YAxis width={48} domain={[0, 'auto']} tickFormatter={format} tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.65 }} axisLine={false} tickLine={false} />
+              <YAxis width={48} tickCount={4} domain={[0, 'auto']} tickFormatter={format} tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.65 }} axisLine={false} tickLine={false} />
               <Tooltip labelFormatter={v => timeLabel(Number(v))} formatter={(v) => typeof v === 'number' ? format(v) + ' Mbps' : '—'} contentStyle={{ background: 'var(--card)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} />
               <Line type="linear" dataKey="rxMbps" name="RX" stroke={RX} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
               <Line type="linear" dataKey="txMbps" name="TX" stroke={TX} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={visible.length === 1} isAnimationActive={false} connectNulls={false} />
@@ -87,7 +87,17 @@ function LiveSeries({ routerId, interfaceName }: { routerId: string; interfaceNa
   );
 }
 
-function InterfacePicker({ routerId }: { routerId: string }) {
+// Put selectors in SectionCard's native header action. The keyed router child
+// still resets interface choice and live history when the selected router changes.
+function BandwidthFrame({ className, controls, children }: { className?: string; controls: ReactNode; children: ReactNode }) {
+  return (
+    <SectionCard compact className={`lt-dashboard-bandwidth ${className ?? ''}`} title="Bandwidth TX/RX" description="RX masuk · TX keluar pada interface MikroTik" icon={<Activity />} tone="sky" action={<div className="lt-bandwidth-controls min-w-0">{controls}</div>}>
+      {children}
+    </SectionCard>
+  );
+}
+
+function RouterBandwidth({ routerId, routerControls, className }: { routerId: string; routerControls: ReactNode; className?: string }) {
   const [selected, setSelected] = useState('');
   const query = useApiQuery<{ success: boolean; interfaces: RouterInterface[] }>(API, {
     params: { routerId }, staleTime: 60000, refetchInterval: 60000, queryOptions,
@@ -96,17 +106,19 @@ function InterfacePicker({ routerId }: { routerId: string }) {
   const enabled = interfaces.filter(i => !i.disabled);
   const active = enabled.find(i => i.name === selected) ?? enabled.find(i => i.running) ?? enabled[0];
   return (
-    <div className="lt-bandwidth-interface min-w-0">
-      <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <BandwidthFrame className={className} controls={<>
+      {routerControls}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
         Interface
         <select className={selectClass} aria-label="Interface MikroTik" value={active?.name ?? ''} onChange={e => setSelected(e.target.value)} disabled={!enabled.length}>
           {!enabled.length && <option value="">Belum tersedia</option>}
           {interfaces.map(i => <option key={i.name} value={i.name} disabled={i.disabled}>{i.name}{i.disabled ? ' (nonaktif)' : !i.running ? ' (down)' : ''}</option>)}
         </select>
-        {query.isError && <button type="button" className="ao-focus text-primary underline" onClick={() => query.refetch()}>Coba lagi</button>}
       </label>
-      {active ? <LiveSeries key={active.name} routerId={routerId} interfaceName={active.name} /> : <div className="lt-bandwidth-wide flex min-h-24 items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Gagal membaca interface MikroTik.' : query.isPending ? 'Membaca interface…' : 'Tidak ada interface yang dapat dipantau.'}</div>}
-    </div>
+      {query.isError && <button type="button" className="lt-bandwidth-wide ao-focus text-xs text-primary underline" onClick={() => query.refetch()}>Gagal membaca interface · Coba lagi</button>}
+    </>}>
+      {active ? <LiveSeries key={active.name} routerId={routerId} interfaceName={active.name} /> : <div className="lt-bandwidth-plot flex items-center justify-center text-center text-xs text-muted-foreground">{query.isError ? 'Gagal membaca interface MikroTik.' : query.isPending ? 'Membaca interface…' : 'Tidak ada interface yang dapat dipantau.'}</div>}
+    </BandwidthFrame>
   );
 }
 
@@ -117,19 +129,26 @@ export default function BandwidthMonitorCard({ className }: { className?: string
   });
   const routers = query.data?.routers ?? [];
   const router = routers.find(r => r.id === selected) ?? routers[0];
+  const routerControls = <>
+    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+      Router
+      <select className={selectClass} aria-label="Router MikroTik" value={router?.id ?? ''} onChange={e => setSelected(e.target.value)} disabled={!routers.length}>
+        {!routers.length && <option value="">Belum tersedia</option>}
+        {routers.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+    </label>
+    {query.isError && <button type="button" className="lt-bandwidth-wide ao-focus text-xs text-primary underline" onClick={() => query.refetch()}>Gagal membaca router · Coba lagi</button>}
+  </>;
+  if (router) return <RouterBandwidth key={router.id} routerId={router.id} routerControls={routerControls} className={className} />;
   return (
-    <SectionCard compact className={className} title="Bandwidth TX/RX" description="RX masuk · TX keluar pada interface MikroTik" icon={<Activity />} tone="sky">
-      <div className="lt-bandwidth-controls min-w-0">
-        <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          Router
-          <select className={selectClass} aria-label="Router MikroTik" value={router?.id ?? ''} onChange={e => setSelected(e.target.value)} disabled={!routers.length}>
-            {!routers.length && <option value="">Belum tersedia</option>}
-            {routers.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-        </label>
-        {query.isError && <button type="button" className="lt-bandwidth-wide ao-focus text-xs text-primary underline" onClick={() => query.refetch()}>Gagal membaca router · Coba lagi</button>}
-        {router ? <InterfacePicker key={router.id} routerId={router.id} /> : <div className="lt-bandwidth-wide flex min-h-24 items-center justify-center text-center text-xs text-muted-foreground">{query.isPending ? 'Memuat router…' : 'Belum ada router MikroTik aktif dengan konfigurasi API.'}</div>}
-      </div>
-    </SectionCard>
+    <BandwidthFrame className={className} controls={<>
+      {routerControls}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        Interface
+        <select className={selectClass} aria-label="Interface MikroTik" disabled><option>Belum tersedia</option></select>
+      </label>
+    </>}>
+      <div className="lt-bandwidth-plot flex items-center justify-center text-center text-xs text-muted-foreground">{query.isPending ? 'Memuat router…' : 'Belum ada router MikroTik aktif dengan konfigurasi API.'}</div>
+    </BandwidthFrame>
   );
 }

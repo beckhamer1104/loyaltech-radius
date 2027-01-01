@@ -54,16 +54,35 @@
 }
 .lt-dashboard-customer-details dt { color: inherit; opacity: .8; }
 .lt-dashboard-customer-details dd { min-width: 0; margin: 0; text-align: right; }
-/* Keep both selectors together when space permits; chart and error states
-   retain a full width row. No changes to polling or sample processing. */
+/* Selectors share the title row on wide cards; smaller cards wrap below the
+   title without overflowing. Keep the chart short on desktop, with extra
+   reading space on small screens. No changes to polling or chart history. */
+.lt-dashboard-bandwidth { container: lt-bandwidth / inline-size; }
+.lt-dashboard-compact .lt-dashboard-bandwidth > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+}
+.lt-dashboard-compact .lt-dashboard-bandwidth > header > div { min-width: 0; }
+.lt-dashboard-compact .lt-dashboard-bandwidth > header + div { padding-top: 8px; padding-bottom: 10px; }
 .lt-bandwidth-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  align-items: center;
+  gap: 5px 10px;
 }
-.lt-bandwidth-interface { display: contents; }
+.lt-bandwidth-controls label { min-width: 0; flex-wrap: nowrap; }
+.lt-bandwidth-controls label > select { flex: 1 1 0; width: 0; min-width: 0; }
 .lt-bandwidth-wide { grid-column: 1 / -1; }
-.lt-bandwidth-controls label > select { flex: 1 1 110px; }
+.lt-bandwidth-plot { height: 142px; }
+@container lt-bandwidth (min-width: 600px) {
+  .lt-dashboard-compact .lt-dashboard-bandwidth > header {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 43%);
+  }
+  .lt-bandwidth-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lt-bandwidth-plot { height: 116px; }
+}
 @container (min-width: 360px) {
   .lt-dashboard-compact .lt-dashboard-primary,
   .lt-dashboard-compact .lt-dashboard-mini,
