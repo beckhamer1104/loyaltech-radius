@@ -14,7 +14,10 @@ import { Pagination } from "@/components/Pagination"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Plus, Loader2, Trash2, Ticket, Printer, Check, Download, Upload, FileSpreadsheet, MessageCircle, Wifi, Pencil, Search, X, UserPlus } from "lucide-react"
 import { renderVoucherTemplate, getPrintableHtml } from '@/lib/utils/templateRenderer'
-import { MKS_ID, MKS_NAME, printMksNative, readPaperPreference, savePaperPreference, type MksPaper, type MksPreferences } from '@/lib/utils/mksNative.mjs'
+import { MKS_ID, MKS_NAME, printMksNative, type MksPreferences } from '@/lib/utils/mksNative.mjs'
+import MksPrintSettings from '@/components/MksPrintSettings'
+import { DEFAULT_PRINT_OPTIONS, readPrintPreference, savePrintPreference, calculatePrintLayout, type MksPrintOptions } from '@/lib/utils/mksPrintLayout.mjs'
+import { useSession } from 'next-auth/react'
 import { Switch } from "@/components/ui/switch"
 import { useTranslation } from '@/hooks/useTranslation'
 import { useSSE } from '@/hooks/useSSE'
@@ -79,8 +82,17 @@ export default function HotspotVoucherPage() {
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([])
   const [isPrintDialogOpen, setIsPrintDialogOpen] = useState(false)
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
-  const [mksPaper,setMksPaper] = useState<MksPaper>('F4');
-  useEffect(()=>setMksPaper(readPaperPreference('admin')),[]);
+  const {data: adminSession}=useSession();
+  const currentUser=adminSession?.user as {id?:string;email?:string;name?:string}|undefined;
+  const printUserId=currentUser?.id||currentUser?.email||currentUser?.name;
+  const [mksPaper,setMksPaper] = useState<MksPrintOptions>(()=>({...DEFAULT_PRINT_OPTIONS}));
+  useEffect(()=>{if(printUserId)setMksPaper(readPrintPreference('admin',printUserId));},[printUserId]);
+  const handleMksSettings=(options:MksPrintOptions)=>{
+    setMksPaper(options);
+    try{if(printUserId)savePrintPreference('admin',printUserId,options);}catch{/* User may still be editing a numeric field. */}
+  };
+  let validMksLayout=true;
+  try{calculatePrintLayout(mksPaper);}catch{validMksLayout=false;}
   const [mksPrinting, setMksPrinting] = useState(false)
   const [deletingVouchers, setDeletingVouchers] = useState(false)
   const [isWhatsAppDialogOpen, setIsWhatsAppDialogOpen] = useState(false)
@@ -400,7 +412,7 @@ export default function HotspotVoucherPage() {
   }
 
   const handlePrintBatch = async () => { if (!filterBatch || filterBatch === 'all') { await showError(t('hotspot.filterByBatchFirst')); return; } const bv = vouchers.filter(v => v.batchCode === filterBatch && v.status === 'WAITING').map(v => v.id); setSelectedVouchers(bv); setIsPrintDialogOpen(true); }
-  const handlePrint = async () => {
+  const handlePrint = async (mksAction:'print'|'preview'='print') => {
     if (!selectedTemplate) { await showError(t('hotspot.selectTemplate')); return; }
     const template = templates.find(t => t.id === selectedTemplate); if (!template) return;
     const vouchersToPrint = vouchers.filter(v => selectedVouchers.includes(v.id));
@@ -411,8 +423,8 @@ export default function HotspotVoucherPage() {
       try {
         const company = companyData?.company;
         const logo = company?.logo && /^\/(?:api\/)?uploads\/logos\//.test(company.logo) ? buildUrl(company.logo) : undefined;
-        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo, async()=> (await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{cache:'no-store'})).settings,mksPaper);
-        setIsPrintDialogOpen(false); setSelectedVouchers([]);
+        await printMksNative(vouchersToPrint, 'admin', null, company || null, logo, async()=> (await apiAdmin<{settings:MksPreferences}>('/api/admin/mks-settings',{cache:'no-store'})).settings,mksPaper,mksAction);
+        if(mksAction==='print'){setIsPrintDialogOpen(false);setSelectedVouchers([]);}
       } catch(e) { await showError(e instanceof Error ? e.message : 'Gagal cetak MKS'); } finally { setMksPrinting(false); }
       return;
     }
@@ -1243,12 +1255,12 @@ export default function HotspotVoucherPage() {
 
       {/* Print Dialog */}
       <Dialog open={isPrintDialogOpen} onOpenChange={setIsPrintDialogOpen} modal={false}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className={selectedTemplate===MKS_ID?"max-w-xl max-h-[90dvh] overflow-y-auto":"max-w-sm"}>
           <DialogHeader><DialogTitle className="text-sm">{t('hotspot.printVoucher')}</DialogTitle><DialogDescription className="text-xs">{t('common.select')} {t('nav.template')} ({selectedVouchers.length} voucher)</DialogDescription></DialogHeader>
           <div><Label className="text-xs">{t('nav.template')}</Label><Select value={selectedTemplate} onValueChange={setSelectedTemplate}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder={t('common.select')} /></SelectTrigger><SelectContent>{templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name} {t.isDefault && '(Default)'}</SelectItem>)}</SelectContent></Select></div>
           {templates.length === 0 && <p className="text-xs text-warning">{t('common.noData')}</p>}
-{selectedTemplate === MKS_ID && <label className="block space-y-1 text-xs">Kertas (20 voucher per lembar) <select className="block w-full rounded-md border border-border bg-background p-2 text-sm" value={mksPaper} onChange={e=>{const paper=e.target.value as MksPaper;setMksPaper(paper);savePaperPreference('admin',paper);}}><option value="F4">F4 Landscape (330 × 210 mm)</option><option value="A4">A4 Landscape (297 × 210 mm)</option></select><span className="block text-muted-foreground">Gunakan ukuran kertas yang sama dan skala 100% pada preview cetak.</span></label>}
-          <DialogFooter className="gap-2"><Button variant="outline" size="sm" onClick={() => setIsPrintDialogOpen(false)} className="h-7 text-xs">{t('common.cancel')}</Button><Button size="sm" onClick={handlePrint} disabled={!selectedTemplate || mksPrinting} className="h-7 text-xs"><Printer className="h-3 w-3 mr-1" />{t('common.print')}</Button></DialogFooter>
+{selectedTemplate === MKS_ID && <MksPrintSettings value={mksPaper} onChange={handleMksSettings} count={selectedVouchers.length}/>}
+          <DialogFooter className="gap-2"><Button variant="outline" size="sm" onClick={() => setIsPrintDialogOpen(false)} className="h-7 text-xs">{t('common.cancel')}</Button>{selectedTemplate===MKS_ID&&<Button variant="outline" size="sm" onClick={()=>handlePrint('preview')} disabled={mksPrinting||!validMksLayout}>Preview voucher</Button>}<Button size="sm" onClick={()=>handlePrint()} disabled={!selectedTemplate || mksPrinting || (selectedTemplate===MKS_ID&&!validMksLayout)} className="h-7 text-xs"><Printer className="h-3 w-3 mr-1" />{selectedTemplate===MKS_ID?'Cetak / Simpan PDF':t('common.print')}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

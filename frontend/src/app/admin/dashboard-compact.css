@@ -1,18 +1,96 @@
-
-/* Scoped to dashboard: other pages retain the original card dimensions. */
-.lt-dashboard-compact .ao-stat{min-height:0;padding:8px 10px}
-.lt-dashboard-compact .ao-stat>div:first-child>span{height:27px;width:27px}
-.lt-dashboard-compact .ao-card:not(.ao-hero)>header{padding:10px 10px 0;gap:6px}
-.lt-dashboard-compact .ao-card:not(.ao-hero)>header>div:first-child{min-width:0;gap:7px}
-.lt-dashboard-compact .ao-card:not(.ao-hero)>header .ao-tone-icon{height:28px;width:28px}
-.lt-dashboard-compact .ao-card:not(.ao-hero)>header h2{font-size:14px}
-.lt-dashboard-compact .ao-card:not(.ao-hero)>header+div{padding:7px 10px 10px;min-width:0}
-.lt-dashboard-compact .ao-card>header+div:has(>div.overflow-x-auto){padding:7px 0 0}
-.lt-dashboard-compact .lt-ao-empty{padding:7px 4px;gap:4px}
-.lt-dashboard-compact .lt-ao-empty>span{height:28px;width:28px;border-radius:9px}
-.lt-dashboard-compact .lt-ao-empty>p{font-size:12px}
-.lt-dashboard-compact .lt-ao-mini{padding:5px 8px;gap:7px}
-.lt-dashboard-compact .lt-ao-mini .ao-tone-icon{height:28px;width:28px}
-.lt-dashboard-compact .lt-ao-action{min-height:58px;padding:6px;gap:4px}
-.lt-dashboard-compact .lt-ao-action .ao-tone-icon{height:28px;width:28px}
-.lt-dashboard-compact .lt-ao-action svg{height:16px;width:16px}
+/* Balanced dashboard, scoped to this page. Width breakpoints reflect the
+   available content width, not the screen width (sidebar can be expanded). */
+.lt-dashboard-compact {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.lt-dashboard-compact .lt-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+}
+.lt-dashboard-grid > * { min-width: 0; }
+.lt-dashboard-compact .lt-dashboard-hero { padding: 14px 16px; }
+.lt-dashboard-compact .ao-stat { min-height: 112px; padding: 14px; }
+.lt-dashboard-compact .ao-stat > div:first-child > span { height: 32px; width: 32px; }
+.lt-dashboard-compact .ao-stat > p { white-space: normal; overflow-wrap: anywhere; }
+.lt-dashboard-compact .ao-stat > div > p {
+  display: block; overflow: visible; overflow-wrap: anywhere; -webkit-line-clamp: unset;
+}
+.lt-dashboard-compact .ao-stat > span { max-width: 100%; }
+.lt-dashboard-compact .lt-ao-mini { min-height: 74px; padding: 14px; gap: 9px; }
+.lt-dashboard-compact .lt-ao-mini .ao-tone-icon { height: 32px; width: 32px; }
+.lt-dashboard-compact .ao-card, .lt-dashboard-compact .lt-ao-mini { overflow-wrap: anywhere; }
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header { padding: 14px 14px 0; gap: 8px; }
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header > div:first-child {
+  min-width: min(100%, 9.5rem);
+  gap: 8px;
+}
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header > div:last-child {
+  max-width: 100%;
+}
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header .ao-tone-icon { max-width: 100%; }
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header .ao-tone-icon:not(.rounded-full) { height: 32px; width: 32px; }
+.lt-dashboard-compact .ao-card:not(.ao-hero) > header + div { padding: 12px 14px 14px; min-width: 0; }
+.lt-dashboard-compact .lt-dashboard-activities > .ao-card { min-height: 230px; }
+.lt-dashboard-compact .lt-dashboard-activities > .ao-card > header + div:has(> .lt-ao-empty) {
+  display: flex; align-items: center; justify-content: center;
+}
+.lt-dashboard-compact .lt-ao-empty { padding: 16px 4px; gap: 7px; }
+.lt-dashboard-compact .lt-ao-empty > span { height: 36px; width: 36px; }
+.lt-dashboard-compact .lt-ao-action { min-height: 84px; min-width: 0; padding: 10px; gap: 7px; }
+.lt-dashboard-compact .lt-ao-action .ao-tone-icon { height: 34px; width: 34px; }
+.lt-dashboard-compact .ao-tone-icon.rounded-full { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.lt-dashboard-compact .lt-dashboard-customer-list { max-height: 296px; overflow-y: auto; }
+.lt-dashboard-customer-details {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 3px 6px;
+}
+.lt-dashboard-customer-details dt { color: inherit; opacity: .8; }
+.lt-dashboard-customer-details dd { min-width: 0; margin: 0; text-align: right; }
+/* Keep both selectors together when space permits; chart and error states
+   retain a full width row. No changes to polling or sample processing. */
+.lt-bandwidth-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+.lt-bandwidth-interface { display: contents; }
+.lt-bandwidth-wide { grid-column: 1 / -1; }
+.lt-bandwidth-controls label > select { flex: 1 1 110px; }
+@container (min-width: 360px) {
+  .lt-dashboard-compact .lt-dashboard-primary,
+  .lt-dashboard-compact .lt-dashboard-mini,
+  .lt-dashboard-compact .lt-dashboard-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 660px) {
+  .lt-dashboard-compact .lt-dashboard-primary,
+  .lt-dashboard-compact .lt-dashboard-mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lt-dashboard-compact .lt-dashboard-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lt-dashboard-compact .lt-dashboard-activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 900px) {
+  .lt-dashboard-compact .lt-dashboard-network.lt-dashboard-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .lt-dashboard-compact .lt-dashboard-finance { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+@container (min-width: 1000px) {
+  .lt-dashboard-compact .lt-dashboard-primary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lt-dashboard-compact .lt-dashboard-mini { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (min-width: 1080px) {
+  .lt-dashboard-compact .lt-dashboard-activities { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lt-dashboard-compact .lt-dashboard-actions { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+.lt-dashboard-hero [role="group"] { max-width: 100%; min-width: 0; }
+.lt-dashboard-hero [role="group"] > div { min-width: 0; }
+.lt-dashboard-hero [role="group"] select { min-width: 0; max-width: 100%; }
+.lt-dashboard-hero [role="group"] > button { flex-shrink: 0; width: 30px; }
+.lt-dashboard-network-summary li { flex-wrap: wrap; }
+.lt-dashboard-network-summary li > span { min-width: 0; max-width: 100%; }
+.lt-dashboard-activities li > * { min-width: 0; max-width: 100%; }

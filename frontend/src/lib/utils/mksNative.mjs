@@ -1,5 +1,6 @@
 // Bundled QRCode for JavaScript, Kazuhiko Arase (MIT). See mksNative-QRCode-LICENSE.txt and mksNative-qrcode-terminal-LICENSE.txt.
 import { MKS_MANROPE_DATA } from './mksManrope.mjs';
+import {calculatePrintLayout,PAGE_GUARD_MM} from './mksPrintLayout.mjs';
 const QR_FACTORIES = {
 "QR8bitByte": function(require,module,exports){
 var QRMode = require('./QRMode');
@@ -1336,19 +1337,62 @@ function renderCard(v,company,image){
  '<div class="lt-mks-right"><img class="lt-mks-qr" src="'+qr+'" alt="QR login"><div class="lt-mks-qr-label">SCAN UNTUK LOGIN</div></div></div>'+
  '<div class="lt-mks-footer"><span>CS: '+esc(cfg.csPhone||company.phone||'0852 5666 4372')+'</span><span>AGEN: '+esc(v.agent)+'</span></div></article>';
 }
-function printDocument(vouchers,company,makeImage=qrImage,paper="F4"){
- const {width,height,scale,pageWidth}=paperDimensions(paper);
+// Each sheet has an explicit physical printable-area frame. An inner card
+// is uniformly scaled, never stretched; mobile/narrow aspect reflows the body.
+const LAYOUT_CSS=`
+.lt-mks-sheet{display:block;width:var(--lt-print-width);height:var(--lt-print-height);margin:0;position:relative;box-sizing:border-box;overflow:visible}
+.lt-mks-grid{display:grid;grid-template-columns:repeat(var(--lt-columns),var(--lt-width));grid-template-rows:repeat(var(--lt-rows),var(--lt-height));gap:var(--lt-gap-y) var(--lt-gap-x);position:absolute;left:var(--lt-left);top:var(--lt-top);width:max-content;margin:0;align-content:start}
+.lt-mks-slot{position:relative;break-inside:avoid;page-break-inside:avoid}
+.lt-mks-slot>.lt-mks-card{width:var(--lt-base-width);height:var(--lt-base-height);transform:scale(var(--lt-scale));transform-origin:top left}
+.lt-mks-grid.lt-fit .lt-mks-head{height:25px}
+.lt-mks-grid.lt-fit .lt-mks-brandcopy{max-width:100px}
+.lt-mks-grid.lt-fit .lt-mks-left{justify-content:space-evenly}
+.lt-mks-grid.lt-fit .lt-mks-left.unlimited{justify-content:space-evenly}
+.lt-mks-grid.lt-fit .lt-mks-left.unlimited .lt-mks-meta,.lt-mks-grid.lt-fit .lt-mks-left.unlimited .lt-mks-how{margin-top:0}
+.lt-mks-grid.lt-fit .lt-mks-creds{height:auto;min-height:25px}
+.lt-mks-grid.lt-fit .lt-mks-meta{font-size:7px;line-height:9px}
+.lt-mks-grid.lt-fit .lt-mks-how{font-size:7px;line-height:8px}
+.lt-mks-grid.lt-fit .lt-mks-limits{line-height:8px}
+.lt-mks-grid.lt-fit .lt-mks-limits span{font-size:6px}
+.lt-mks-grid.lt-fit .lt-mks-limits strong{font-size:7px;line-height:8px}
+.lt-mks-grid.lt-fit .lt-mks-body{grid-template-columns:minmax(0,1fr) 72px}
+.lt-mks-grid.lt-fit .lt-mks-qr{width:var(--lt-fit-qr);height:var(--lt-fit-qr);max-width:none}
+.lt-mks-grid.lt-fit .lt-mks-footer{height:12px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-head{height:33px;align-items:center}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-brand{min-width:0;flex:1}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-brandcopy{max-width:none}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-price{font-size:15px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:2px;padding-bottom:2px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-right{padding:2px 0}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-qr{width:55px;height:55px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-meta{font-size:6px;line-height:7px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-how{font-size:6px;line-height:7px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-creds{height:auto;min-height:20px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-head .lt-mks-logo{width:16px;height:16px}
+.lt-mks-grid.lt-fit.lt-tall .lt-mks-wordmark{white-space:normal;overflow-wrap:anywhere}
+.lt-mks-grid.lt-plain .lt-mks-card:before{display:none}
+.lt-mks-grid.lt-plain .lt-mks-footer{background:white;color:var(--lt-price);border-top:1px solid var(--lt-price)}
+.lt-mks-grid.lt-no-border .lt-mks-card{border-color:transparent}
+.lt-mks-grid.lt-cut .lt-mks-slot{outline:0.3pt dashed #555}
+@media screen{.lt-mks-sheet{margin:0 auto 12px;outline:1px solid #bbb}}
+@media print{.lt-mks-sheet{margin:0;outline:none;break-after:page;page-break-after:always}.lt-mks-sheet:last-child{break-after:auto;page-break-after:auto}}
+`;
+function printDocument(vouchers,company,makeImage=qrImage,paper){
+ const l=calculatePrintLayout(paper),o=l.options;
  const cards=vouchers.map(v=>{const row={...v,loginURL:company.preferences?.loginURL||'http://loyaltech.gtlo/login'};return renderCard(row,company,makeImage(row));});
- let sheets='';for(let i=0;i<cards.length;i+=20)sheets+='<section class="lt-mks-sheet">'+cards.slice(i,i+20).map(card=>'<div class="lt-mks-slot">'+card+'</div>').join('')+'</section>';
- return '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; font-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>MKS Loyal Tech - '+paper+'</title><style>@page{size:'+pageWidth+'mm 210mm;margin:5mm}:root{--lt-width:'+width+'px;--lt-height:'+height+'px;--lt-scale:'+scale+'}html,body{margin:0;padding:0;background:#fff;color:#111}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{padding:8px;width:max-content;min-width:calc('+pageWidth+'mm - 10mm)}.lt-mks-sheet{outline:1px solid #bbb;padding:0}}@media print{html,body{margin:0;padding:0}.lt-mks-sheet{outline:none}}'+CARD_CSS+'@font-face{font-family:Manrope;src:url('+MKS_MANROPE_DATA+') format("woff");font-style:normal;font-weight:200 800;font-display:block}</style></head><body>'+sheets+'</body></html>';
+ const gridClass='lt-mks-grid'+(o.mode==='fit'&&o.autoFit?' lt-fit':'')+(l.portraitCard?' lt-tall':'')+(!o.background?' lt-plain':'')+(!o.border?' lt-no-border':'')+(o.cutLines?' lt-cut':'');
+ let sheets='';
+ for(let i=0;i<cards.length;i+=l.perPage)sheets+='<section class="lt-mks-sheet"><div class="'+gridClass+'">'+cards.slice(i,i+l.perPage).map(card=>'<div class="lt-mks-slot">'+card+'</div>').join('')+'</div></section>';
+ const mm=n=>Number(n.toFixed(5))+'mm';
+ const root='--lt-print-width:'+mm(l.printableWidth-PAGE_GUARD_MM)+';--lt-print-height:'+mm(l.printableHeight-PAGE_GUARD_MM)+';--lt-width:'+mm(l.width)+';--lt-height:'+mm(l.height)+';--lt-base-width:'+l.baseWidth+'px;--lt-base-height:'+l.baseHeight+'px;--lt-scale:'+l.scale+';--lt-fit-qr:'+Math.min(62,l.baseHeight-40)+'px;--lt-columns:'+l.columns+';--lt-rows:'+l.rows+';--lt-gap-x:'+mm(o.gapX)+';--lt-gap-y:'+mm(o.gapY)+';--lt-left:'+mm(Math.max(0,l.offsetX-PAGE_GUARD_MM/2))+';--lt-top:'+mm(Math.max(0,l.offsetY-PAGE_GUARD_MM/2));
+ return '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; font-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>MKS Loyal Tech - '+esc(o.paper)+'</title><style>@page{size:'+mm(l.pageWidth)+' '+mm(l.pageHeight)+';margin:'+mm(o.marginTop)+' '+mm(o.marginRight)+' '+mm(o.marginBottom)+' '+mm(o.marginLeft)+'}:root{'+root+'}html,body{margin:0;padding:0;background:#fff;color:#111}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{padding:8px;min-width:calc(var(--lt-print-width) + 16px);width:max-content;margin:auto}}'+CARD_CSS+LAYOUT_CSS+'@font-face{font-family:Manrope;src:url('+MKS_MANROPE_DATA+') format("woff");font-style:normal;font-weight:200 800;font-display:block}</style></head><body>'+sheets+'</body></html>';
 }
 
 export const MKS_ID='lt-mks-f4-native-v42';
-export const MKS_NAME='MKS Loyal Tech WiFi V4.5.1 (20)';
+export const MKS_NAME='MKS Loyal Tech WiFi V4.6';
 export function paperDimensions(paper='F4'){
- if(paper!=='A4'&&paper!=='F4')throw new Error('Ukuran kertas tidak valid');
- const scale=paper==='F4'?330/297:1;
- return {width:190*scale,height:98*scale,scale,pageWidth:paper==='F4'?330:297};
+ const l=calculatePrintLayout(paper);
+ return {width:l.width*96/25.4,height:l.height*96/25.4,scale:l.scale,pageWidth:l.pageWidth};
 }
 export function readPaperPreference(role){
  try{return localStorage.getItem('lt-mks-paper-'+role)==='A4'?'A4':'F4';}catch{return 'F4';}
@@ -1358,15 +1402,17 @@ export function savePaperPreference(role,paper){
 }
 export {agentColor};
 export {qrMatrix, normalize, printDocument, voucherURL};
-export async function printMksNative(vouchers, mode, agent, company, logoURL, loadPreferences, paper="F4") {
+export async function printMksNative(vouchers, mode, agent, company, logoURL, loadPreferences, paper, action="print") {
  if(!vouchers.length || vouchers.length>500)throw new Error('Pilih 1–500 voucher pada halaman aktif.');
  const rows=vouchers.map(v=>normalize(v,mode,[],agent));
+ calculatePrintLayout(paper);
+ if(rows.some(v=>!v.id)||new Set(rows.map(v=>v.id)).size!==rows.length)throw new Error('Data voucher tidak lengkap atau duplikat. Muat ulang daftar voucher.');
  if(rows.some(v=>!v.code||!v.pass||v.code.length>24||v.pass.length>24))throw new Error('Kredensial voucher tidak lengkap atau melebihi 24 karakter.');
  const win=window.open('','_blank');
  if(!win)throw new Error('Izinkan popup browser untuk mencetak.');
  try{
   win.opener=null;
-  win.document.body.textContent='Menyiapkan voucher MKS '+paper+'…';
+  win.document.body.textContent='Menyiapkan voucher MKS…';
   const info={phone:company?.phone,logo:'',preferences:loadPreferences?await loadPreferences():{}};
   if(logoURL){
    try{
@@ -1385,7 +1431,7 @@ export async function printMksNative(vouchers, mode, agent, company, logoURL, lo
   await Promise.all([...win.document.images].map(img=>img.decode()));
    await win.document.fonts.load('700 6pt Manrope');
    await win.document.fonts.ready;
-  if(!win.closed){win.focus();win.print();}
+  if(!win.closed){win.focus();if(action==='print')win.print();}
  }catch(e){win.close();throw e;}
 }
 

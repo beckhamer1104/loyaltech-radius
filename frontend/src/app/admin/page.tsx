@@ -321,9 +321,9 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="lt-dashboard-compact relative mx-auto w-full max-w-[1600px] space-y-2.5 pb-4">
+    <div className="lt-dashboard-compact relative mx-auto w-full max-w-[1600px] pb-4">
       {/* Welcome */}
-      <section className="ao-hero ao-card px-3 py-2.5">
+      <section className="ao-hero ao-card lt-dashboard-hero">
         <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -357,7 +357,7 @@ export default function AdminDashboard() {
       </section>
 
       {/* Key metrics */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="lt-dashboard-grid lt-dashboard-primary">
         <StatCard compact title="Total Pelanggan" value={stats?.totalPppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Users />} tone="blue" href="/admin/pppoe/users" loading={loading} hint="Semua pelanggan PPPoE" />
         <StatCard compact title="Pelanggan Aktif" value={stats?.activePppoeUsers.toLocaleString('id-ID') ?? '—'} icon={<Wifi />} tone="emerald" loading={loading} hint="Status PPPoE aktif" />
         <StatCard compact title="Tagihan Belum Dibayar" value={stats?.unpaidInvoicesCount.toLocaleString('id-ID') ?? '—'} icon={<Receipt />} tone="red" href="/admin/invoices" loading={loading} hint="Pending dan lewat jatuh tempo" />
@@ -367,7 +367,7 @@ export default function AdminDashboard() {
 
       {/* Secondary metrics */}
       {stats && (
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+        <div className="lt-dashboard-grid lt-dashboard-mini">
           <MiniStat label={t('dashboard.activePppoeSessions')} value={stats.activeSessionsPPPoE.toLocaleString('id-ID')} icon={<Activity />} tone="sky" href="/admin/sessions/pppoe" />
           <MiniStat label={t('dashboard.activeHotspotSessions')} value={stats.activeSessionsHotspot.toLocaleString('id-ID')} icon={<Wifi />} tone="sky" href="/admin/sessions/hotspot" />
           <MiniStat label={t('dashboard.unusedVouchers')} value={stats.unusedVouchers.toLocaleString('id-ID')} icon={<Ticket />} tone="blue" />
@@ -378,8 +378,8 @@ export default function AdminDashboard() {
       )}
 
       {/* Network and bandwidth */}
-      <div className={`grid grid-cols-1 gap-2.5 items-start lg:grid-cols-2 ${canBandwidth ? 'xl:grid-cols-6' : 'xl:grid-cols-1'}`}>
-        <SectionCard compact className={canBandwidth ? 'xl:col-span-2' : undefined} title="Ringkasan Jaringan" description="Kondisi layanan dari data sesi dan RADIUS" icon={<Network />} tone="sky">
+      <div className={`lt-dashboard-grid lt-dashboard-network ${canBandwidth ? 'lt-dashboard-pair' : ''}`}>
+        <SectionCard compact className="lt-dashboard-network-summary" title="Ringkasan Jaringan" description="Kondisi layanan dari data sesi dan RADIUS" icon={<Network />} tone="sky">
           <ul className="divide-y divide-border">
             <li className="flex items-center gap-3 py-1 first:pt-0">
               <span className="ao-tone-sky ao-tone-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"><Activity className="h-4 w-4" /></span>
@@ -417,21 +417,21 @@ export default function AdminDashboard() {
           </div>
         </SectionCard>
 
-        {canBandwidth && <BandwidthMonitorCard className="xl:col-span-4" />}
+        {canBandwidth && <BandwidthMonitorCard />}
 
       </div>
 
       {/* Revenue trend + customer status */}
-      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-3 items-start">
+      <div className="lt-dashboard-grid lt-dashboard-finance lt-dashboard-pair">
         <SectionCard
           compact
-          className="xl:col-span-2"
+          className="lt-dashboard-revenue"
           title="Tren Keuangan"
           description={trendPeriod === 'months' ? 'Pemasukan dan pengeluaran 6 bulan terakhir' : `Pemasukan dan pengeluaran ${trendPeriod} hari terakhir`}
           icon={<LineChartIcon />}
           tone="blue"
           action={
-            <div className="flex rounded-xl border border-border bg-muted/60 p-0.5" role="tablist" aria-label="Periode tren">
+            <div className="flex flex-wrap rounded-xl border border-border bg-muted/60 p-0.5" role="tablist" aria-label="Periode tren">
               {TREND_OPTIONS.map((o) => (
                 <button
                   key={String(o.value)}
@@ -464,7 +464,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               )}
-              <RevenueTrendChart data={trend} loading={analyticsLoading && trend.length === 0} height={128} />
+              <RevenueTrendChart data={trend} loading={analyticsLoading && trend.length === 0} height={216} />
             </>
           ) : (
             <>
@@ -489,19 +489,19 @@ export default function AdminDashboard() {
               {dailyTrendQuery.isError ? (
                 <EmptyState compact icon={<LineChartIcon />} title="Tren harian belum tersedia" description="Perbarui server agar data harian bisa dimuat." />
               ) : (
-                <RevenueTrendChart data={daily?.series ?? []} xKey="label" loading={dailyTrendQuery.isPending} height={128} />
+                <RevenueTrendChart data={daily?.series ?? []} xKey="label" loading={dailyTrendQuery.isPending} height={216} />
               )}
             </>
           )}
         </SectionCard>
 
         <SectionCard compact title={t('dashboard.customerStatus')} description="Distribusi status layanan pelanggan" icon={<PieChartIcon />} tone="violet">
-          <StatusDonut data={statusData} loading={analyticsLoading && statusData.length === 0} height={120} centerLabel="Pelanggan" colors={statusColors} />
+          <StatusDonut data={statusData} loading={analyticsLoading && statusData.length === 0} height={200} centerLabel="Pelanggan" colors={statusColors} />
         </SectionCard>
       </div>
 
       {/* Operational summaries */}
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-4 items-start">
+      <div className="lt-dashboard-grid lt-dashboard-activities">
         <SectionCard
           compact
           title={t('dashboard.paymentActivity')}
@@ -517,7 +517,7 @@ export default function AdminDashboard() {
           ) : (
             <ul className="-mx-1 max-h-[296px] divide-y divide-border overflow-y-auto px-1">
               {paymentActivities.map((activity) => (
-                <li key={activity.id} className="flex items-center gap-3 py-2.5">
+                <li key={activity.id} className="flex flex-wrap items-center gap-3 py-2.5">
                   <span className={`ao-tone-${methodTone[activity.methodLabel]} ao-tone-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg`}>
                     <Wallet className="h-4 w-4" />
                   </span>
@@ -525,7 +525,7 @@ export default function AdminDashboard() {
                     <p className="truncate text-sm font-medium text-foreground">{activity.customerName}</p>
                     <p className="truncate text-xs text-muted-foreground">{methodLabel[activity.methodLabel]} · {activity.actorLabel}</p>
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="min-w-0 text-right">
                     <p className="text-sm font-semibold tabular-nums text-foreground">{fmtIDR(activity.amount)}</p>
                     <p className="text-xs tabular-nums text-muted-foreground">{formatWIB(new Date(activity.paidAt), 'dd MMM, HH:mm')}</p>
                   </div>
@@ -556,12 +556,12 @@ export default function AdminDashboard() {
                 const tone: Tone = isOverdue ? 'red' : isUrgent ? 'amber' : 'slate';
                 const labelText = isOverdue ? `Terlambat ${Math.abs(inv.daysUntilDue)} hari` : inv.daysUntilDue === 0 ? 'Hari ini' : `${inv.daysUntilDue} hari lagi`;
                 return (
-                  <li key={inv.invoiceNumber} className="flex items-center gap-3 py-2.5">
+                  <li key={inv.invoiceNumber} className="flex flex-wrap items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{inv.customerName}</p>
                       <p className="truncate text-xs text-muted-foreground">{inv.invoiceNumber} · {inv.customerUsername}</p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
+                    <div className="flex min-w-0 flex-col items-end gap-1">
                       <span className="text-sm font-semibold tabular-nums text-foreground">{fmtIDR(inv.amount)}</span>
                       <StatusPill tone={tone} dot={false}>{labelText}</StatusPill>
                     </div>
@@ -586,7 +586,7 @@ export default function AdminDashboard() {
             <>
               <ul className="divide-y divide-border">
                 {agentSales.map((agent, i) => (
-                  <li key={agent.agentId} className="flex items-center gap-2 py-2">
+                  <li key={agent.agentId} className="flex flex-wrap items-center gap-2 py-2">
                     <span className="ao-gradient-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{agent.agentName}</span>
                     <span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground">{agent.sold.toLocaleString('id-ID')}</span>
@@ -594,7 +594,7 @@ export default function AdminDashboard() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <span className="text-xs text-muted-foreground">{t('dashboard.agentTotalRevenue')}</span>
                 <span className="text-sm font-bold tabular-nums text-foreground">{fmtIDR(agentSalesTotal.revenue)}</span>
               </div>
@@ -607,40 +607,33 @@ export default function AdminDashboard() {
           icon={<UserPlus />}
           tone="blue"
           action={<StatusPill tone="blue" dot={false}>{newCustomers.length} {t('dashboard.customers')}</StatusPill>}
-          bodyClassName="px-0 pb-0 sm:px-0 sm:pb-0"
+          bodyClassName="pt-2 sm:pt-2"
         >
           {newCustomersLoading ? (
             <div className="px-4 pb-4 sm:px-5"><SkeletonRows rows={3} /></div>
           ) : newCustomers.length === 0 ? (
             <EmptyState compact icon={<UserPlus />} title={t('dashboard.noNewCustomers')} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="ao-table w-full text-left">
-                <thead>
-                  <tr className="border-y border-border">
-                    {[t('dashboard.customerName'), 'Username', t('dashboard.package'), 'Area', t('dashboard.registeredAt'), 'Status'].map((h) => (
-                      <th key={h} className="whitespace-nowrap px-4 py-2.5 sm:px-5">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {newCustomers.map((c) => {
-                    const key = c.status.toLowerCase();
-                    const tone: Tone = key === 'active' ? 'emerald' : key === 'isolated' || key === 'suspended' ? 'amber' : key === 'blocked' || key === 'stop' ? 'red' : 'slate';
-                    return (
-                      <tr key={c.id}>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-foreground sm:px-5">{c.name}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground sm:px-5">{c.username}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground sm:px-5">{c.profile?.name || '-'}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground sm:px-5">{c.area?.name || '-'}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-muted-foreground sm:px-5">{formatWIB(new Date(c.createdAt), 'dd MMM yyyy')}</td>
-                        <td className="whitespace-nowrap px-4 py-3 sm:px-5"><StatusPill tone={tone}>{STATUS_DISPLAY[key]?.label ?? c.status}</StatusPill></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ul className="lt-dashboard-customer-list divide-y divide-border">
+              {newCustomers.map((c) => {
+                const key = c.status.toLowerCase();
+                const tone: Tone = key === 'active' ? 'emerald' : key === 'isolated' || key === 'suspended' ? 'amber' : key === 'blocked' || key === 'stop' ? 'red' : 'slate';
+                return (
+                  <li key={c.id} className="py-2.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="min-w-0 flex-1 text-sm font-medium text-foreground" title={t('dashboard.customerName')}>{c.name}</p>
+                      <StatusPill tone={tone}>{STATUS_DISPLAY[key]?.label ?? c.status}</StatusPill>
+                    </div>
+                    <dl className="lt-dashboard-customer-details mt-2 text-xs">
+                      <dt>Username</dt><dd>{c.username}</dd>
+                      <dt>{t('dashboard.package')}</dt><dd>{c.profile?.name || '-'}</dd>
+                      <dt>Area</dt><dd>{c.area?.name || '-'}</dd>
+                      <dt>{t('dashboard.registeredAt')}</dt><dd className="tabular-nums">{formatWIB(new Date(c.createdAt), 'dd MMM yyyy')}</dd>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </SectionCard>
       </div>
@@ -650,7 +643,7 @@ export default function AdminDashboard() {
           {visibleActions.length === 0 ? (
             <EmptyState compact icon={<Zap />} title="Belum ada aksi untuk akun ini" />
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
+            <div className="lt-dashboard-grid lt-dashboard-actions">
               {visibleActions.map((a) => <QuickActionCard key={a.href} label={a.label} href={a.href} icon={a.icon} tone={a.tone} />)}
             </div>
           )}

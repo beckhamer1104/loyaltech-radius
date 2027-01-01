@@ -3,7 +3,9 @@ import { showSuccess, showError } from '@/lib/sweetalert';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isExpiredWIB, formatWIB } from '@/lib/timezone';
 import { apiAgent, buildUrl } from '@/lib/api';
-import { MKS_NAME, printMksNative, readPaperPreference, savePaperPreference, type MksPaper, type MksPreferences } from '@/lib/utils/mksNative.mjs';
+import { MKS_NAME, printMksNative, type MksPreferences } from '@/lib/utils/mksNative.mjs';
+import MksPrintSettings from '@/components/MksPrintSettings';
+import { DEFAULT_PRINT_OPTIONS, readPrintPreference, savePrintPreference, calculatePrintLayout, type MksPrintOptions } from '@/lib/utils/mksPrintLayout.mjs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
@@ -53,8 +55,15 @@ export default function AgentVouchersPage() {
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
   const [printOpen,setPrintOpen] = useState(false);
   const [printType,setPrintType] = useState('mks');
-  const [mksPaper,setMksPaper] = useState<MksPaper>('F4');
-  useEffect(()=>setMksPaper(readPaperPreference('agent')),[]);
+  const printUserId=agent?.id;
+  const [mksPaper,setMksPaper] = useState<MksPrintOptions>(()=>({...DEFAULT_PRINT_OPTIONS}));
+  useEffect(()=>{if(printUserId)setMksPaper(readPrintPreference('agent',printUserId));},[printUserId]);
+  const handleMksSettings=(options:MksPrintOptions)=>{
+    setMksPaper(options);
+    try{if(printUserId)savePrintPreference('agent',printUserId,options);}catch{/* User may still be editing numeric fields. */}
+  };
+  let validMksLayout=true;
+  try{calculatePrintLayout(mksPaper);}catch{validMksLayout=false;}
   const [printing,setPrinting] = useState(false);
   const [printCompany,setPrintCompany] = useState<{logo?:string|null;phone?:string|null}|null>(null);
   
@@ -180,7 +189,7 @@ export default function AgentVouchersPage() {
     fetch(buildUrl('/api/public/company'),{credentials:'same-origin',cache:'no-store'})
       .then(r=>r.ok?r.json():null).then(d=>{if(d?.company)setPrintCompany(d.company);}).catch(()=>{});
   };
-  const handleNativePrint = async () => {
+  const handleNativePrint = async (mksAction:'print'|'preview'='print') => {
     if (printing) return;
     if(printType==='thermal'){setPrintOpen(false);await handlePrintThermal();return;}
     const chosen=vouchers.filter(v=>selectedVouchers.includes(v.id));
@@ -188,8 +197,8 @@ export default function AgentVouchersPage() {
     setPrinting(true);
     try{
       const logo=printCompany?.logo && /^\/(?:api\/)?uploads\/logos\//.test(printCompany.logo) ? buildUrl(printCompany.logo):undefined;
-      await printMksNative(chosen,'agent',agent,printCompany,logo, async()=> (await apiAgent<{settings:MksPreferences}>('/api/agent/mks-settings',{cache:'no-store'})).settings,mksPaper);
-      setPrintOpen(false);
+      await printMksNative(chosen,'agent',agent,printCompany,logo, async()=> (await apiAgent<{settings:MksPreferences}>('/api/agent/mks-settings',{cache:'no-store'})).settings,mksPaper,mksAction);
+      if(mksAction==='print')setPrintOpen(false);
     }catch(e){await showError(e instanceof Error?e.message:'Gagal cetak MKS');}
     finally{setPrinting(false);}
   };
@@ -266,15 +275,15 @@ export default function AgentVouchersPage() {
   return (
     <div className="p-4 lg:p-6">
       <Dialog open={printOpen} onOpenChange={setPrintOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className={printType==='mks'?"max-w-xl max-h-[90dvh] overflow-y-auto":"max-w-sm"}>
           <DialogHeader><DialogTitle>Cetak Voucher ({selectedVouchers.length})</DialogTitle></DialogHeader>
           <label className="text-sm">Template</label>
           <select className="w-full rounded-md border border-border bg-background p-2 text-sm" value={printType} onChange={e=>setPrintType(e.target.value)}>
             <option value="mks">{MKS_NAME}</option>
             <option value="thermal">Cetak Termal (bawaan)</option>
           </select>
-{printType==='mks' && <label className="block space-y-1 text-xs">Kertas (20 voucher per lembar) <select className="block w-full rounded-md border border-border bg-background p-2 text-sm" value={mksPaper} onChange={e=>{const paper=e.target.value as MksPaper;setMksPaper(paper);savePaperPreference('agent',paper);}}><option value="F4">F4 Landscape (330 × 210 mm)</option><option value="A4">A4 Landscape (297 × 210 mm)</option></select><span className="block text-muted-foreground">Gunakan ukuran kertas yang sama dan skala 100% pada preview cetak.</span></label>}
-          <DialogFooter><Button variant="outline" onClick={()=>setPrintOpen(false)}>Batal</Button><Button disabled={printing} onClick={handleNativePrint}>Cetak</Button></DialogFooter>
+{printType==='mks' && <MksPrintSettings value={mksPaper} onChange={handleMksSettings} count={selectedVouchers.length}/>}
+          <DialogFooter><Button variant="outline" onClick={()=>setPrintOpen(false)}>Batal</Button>{printType==='mks'&&<Button variant="outline" onClick={()=>handleNativePrint('preview')} disabled={printing||!validMksLayout}>Preview voucher</Button>}<Button disabled={printing||(printType==='mks'&&!validMksLayout)} onClick={()=>handleNativePrint()}>{printType==='mks'?'Cetak / Simpan PDF':'Cetak'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       {/* Vouchers List */}

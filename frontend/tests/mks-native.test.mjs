@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, voucherURL, qrMatrix, printDocument, MKS_ID, paperDimensions } from '../src/lib/utils/mksNative.mjs';
+import {calculatePrintLayout,DEFAULT_PRINT_OPTIONS,MIKHMON_FLOW_PRESET,readPrintPreference,savePrintPreference} from '../src/lib/utils/mksPrintLayout.mjs';
 const profile={name:'Paket 5K',sellingPrice:5000,validityValue:1,validityUnit:'DAYS',usageQuota:1073741824,usageDuration:4,usageDurationUnit:'HOURS'};
 const raw={id:'demo-a',code:'DEMO-1',password:null,voucherType:'same',profile,agent:{name:'Agen <Test>'},status:'WAITING'};
 const admin=(v={})=>normalize({...raw,...v},'admin',[],null);
@@ -28,13 +29,15 @@ test('A4 and F4 landscape 5 columns × 4 rows, exactly 20 per sheet',()=>{
   assert.equal(sheets.length,Math.ceil(n/20));
   sheets.forEach((sheet,i)=>assert.equal((sheet.match(/class="lt-mks-card"/g)||[]).length,Math.min(20,n-i*20)));
   assert.match(html,new RegExp('size:'+paperDimensions(paper).pageWidth+'mm 210mm'));
-  assert.ok(html.includes('repeat(5,var(--lt-width))'));assert.ok(html.includes('repeat(4,var(--lt-height))'));
+  assert.match(html,/--lt-columns:5;--lt-rows:4/);
+  assert.ok(html.includes('repeat(var(--lt-columns),var(--lt-width))'));assert.ok(html.includes('repeat(var(--lt-rows),var(--lt-height))'));
   assert.match(html,/break-after:page/);
  }
- const a=paperDimensions('A4'),f=paperDimensions('F4');
- assert.equal(a.width,190);assert.equal(a.height,98);
- assert.ok(Math.abs(f.width/a.width-f.height/a.height)<1e-12);
- assert.equal(f.scale,330/297);assert.throws(()=>paperDimensions('Letter'));
+ const a=calculatePrintLayout('A4'),f=calculatePrintLayout('F4');
+ assert.ok(f.width>a.width);
+ assert.ok(a.gridHeight/a.printableHeight>.99);
+ assert.ok(f.gridHeight/f.printableHeight>.99);
+ assert.throws(()=>paperDimensions('Letter'));
  assert.equal(MKS_ID,'lt-mks-f4-native-v42');
 });
 
@@ -95,4 +98,57 @@ test('distinct credentials and long mixed codes remain complete',()=>{
  const html=printDocument([v],{},()=>image);
  assert.match(html,/lt-mks-creds dual/);assert.match(html,/USERNAME/);assert.match(html,/PASSWORD/);
  assert.ok(html.includes(v.code));assert.ok(html.includes(v.pass));
+});
+
+test('Smart Print uses physical paper sizes, exact 20-card defaults, no overflow',()=>{
+ for(const paper of ['A4','F4','Legal','Custom']) {
+  for(const orientation of ['landscape','portrait']) {
+   for(const mode of ['original','fit','flow']) {
+    const l=calculatePrintLayout({paper,orientation,mode,customWidth:208,customHeight:310});
+    assert.ok(l.gridWidth<=l.printableWidth&&l.gridHeight<=l.printableHeight);
+    assert.ok(l.offsetX>=0&&l.offsetY>=0);
+    if(mode!=='flow')assert.equal(l.perPage,20);
+    if(mode==='original'||mode==='flow')assert.ok(Math.abs(l.width/l.height-190/98)<1e-9);
+    if(mode==='fit'){
+      assert.ok(l.gridWidth/l.printableWidth>.99);
+      assert.ok(l.gridHeight/l.printableHeight>.99);
+      assert.ok(Math.abs(l.width/(l.baseWidth*25.4/96)-l.height/(l.baseHeight*25.4/96))<1e-9);
+    }
+    const n=l.perPage+1;
+    const html=printDocument(Array.from({length:n},(_,i)=>admin({id:'id-'+i,code:'CODE'+i})),{},()=>image,l.options);
+    assert.equal((html.match(/class="lt-mks-card"/g)||[]).length,n);
+    assert.equal((html.match(/class="lt-mks-sheet"/g)||[]).length,2);
+    assert.ok(html.includes('@page{size:'+l.pageWidth+'mm '+l.pageHeight+'mm'));
+   }
+  }
+ }
+ assert.deepEqual([calculatePrintLayout({paper:'A4'}).pageWidth,calculatePrintLayout({paper:'A4'}).pageHeight],[297,210]);
+ assert.deepEqual([calculatePrintLayout({paper:'F4'}).pageWidth,calculatePrintLayout({paper:'F4'}).pageHeight],[330,210]);
+ assert.deepEqual([calculatePrintLayout({paper:'Legal'}).pageWidth,calculatePrintLayout({paper:'Legal'}).pageHeight],[355.6,215.9]);
+});
+test('Mikhmon flow keeps LoyalTech native card dimensions instead of copying GPL templates',()=>{
+ const l=calculatePrintLayout({...DEFAULT_PRINT_OPTIONS,...MIKHMON_FLOW_PRESET});
+ assert.equal(l.scale,1);assert.equal(l.columns,6);assert.equal(l.rows,7);
+ assert.equal(l.options.marginLeft,7);assert.equal(l.options.marginTop,9);
+ assert.equal(l.options.marginRight,3);assert.equal(l.options.marginBottom,3);
+});
+test('Custom margins, center controls, invalid layout rejection and local per-account preferences',()=>{
+ const l=calculatePrintLayout({paper:'Custom',customWidth:200,customHeight:300,rows:3,columns:3,marginTop:10,marginBottom:12,marginLeft:7,marginRight:8,gapX:1.5,gapY:2.5,centerX:false,centerY:false,border:false,cutLines:true,background:false});
+ assert.equal(l.offsetX,0);assert.equal(l.offsetY,0);assert.equal(l.perPage,9);
+ const html=printDocument([admin()],{},()=>image,l.options);
+ assert.match(html,/lt-mks-grid lt-fit lt-plain lt-no-border lt-cut/);
+ assert.throws(()=>calculatePrintLayout({rows:0}));
+ assert.throws(()=>calculatePrintLayout({gapX:-1}));
+ assert.throws(()=>calculatePrintLayout({paper:'Custom',customWidth:100,customHeight:100,columns:10,rows:12}));
+ assert.throws(()=>calculatePrintLayout({paper:'F4',rows:Infinity}));
+ const vals=new Map();
+ globalThis.localStorage={setItem:(k,v)=>vals.set(k,v),getItem:k=>vals.get(k)||null};
+ try{
+   savePrintPreference('admin','a',{...DEFAULT_PRINT_OPTIONS,paper:'A4'});
+   assert.equal(readPrintPreference('admin','a').paper,'A4');
+   assert.equal(readPrintPreference('admin','b').paper,'F4');
+   assert.equal(readPrintPreference('agent','a').paper,'F4');
+   assert.throws(()=>savePrintPreference('admin','a',{...DEFAULT_PRINT_OPTIONS,rows:0}));
+   assert.equal(readPrintPreference('admin','a').paper,'A4');
+ }finally{delete globalThis.localStorage;}
 });

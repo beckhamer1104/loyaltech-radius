@@ -1,27 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,rmSync,mkdirSync,copyFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {printDocument,normalize} from '../src/lib/utils/mksNative.mjs';
-// Real Chromium print pagination, using only dummy non-production vouchers.
-test('Chromium A4/F4 PDF page count and physical paper dimensions',()=>{
+import {printDocument} from '../src/lib/utils/mksNative.mjs';
+import {demo,pngForQr} from './mks-print-fixtures.mjs';
+import {calculatePrintLayout,DEFAULT_PRINT_OPTIONS,MIKHMON_FLOW_PRESET} from '../src/lib/utils/mksPrintLayout.mjs';
+const previewDir=process.env.MKS_PREVIEW_DIR;
+// Real Chromium physical PDF sizes, no invented data or printed browser headers.
+test('Chromium print PDF physical size, exact pagination, every dummy credential once',()=>{
  const folder=mkdtempSync(join(tmpdir(),'lt-mks-print-'));
  const chrome=process.env.CHROME_BIN||'google-chrome';
- const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=';
+ const cases=[];
+ for(const paper of ['A4','F4'])for(const n of [1,19,20,21,40,41,100,500])cases.push({paper,n});
+ for(const paper of ['A4','F4','Legal','Custom'])for(const orientation of ['landscape','portrait'])for(const mode of ['fit','original','flow']){
+  if((paper==='A4'||paper==='F4')&&orientation==='landscape'&&mode==='fit')continue;
+  cases.push({paper,orientation,mode,n:21});
+ }
+ if(previewDir)mkdirSync(previewDir,{recursive:true});
  try{
-  for(const paper of ['A4','F4'])for(const n of [1,19,20,21,40,41,100,500]){
-   const vouchers=Array.from({length:n},(_,i)=>normalize({id:String(i),code:'DEMO'+i,voucherType:'same',profile:{sellingPrice:3000,validityValue:1,validityUnit:'DAYS'}},'admin',[],null));
-   const input=join(folder,paper+n+'.html'),output=join(folder,paper+n+'.pdf');
-   writeFileSync(input,printDocument(vouchers,{},()=>image,paper));
-   execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-pdf-header-footer','--virtual-time-budget=2000','--user-data-dir='+join(folder,'chrome'),'--print-to-pdf='+output,pathToFileURL(input).href],{stdio:'ignore',timeout:60000});
+  for(const [i,can] of cases.entries()){
+   const {n,...opt}=can;
+   const options={...DEFAULT_PRINT_OPTIONS,...(opt.mode==='flow'?MIKHMON_FLOW_PRESET:{}),...opt};
+   const layout=calculatePrintLayout(options),vouchers=demo(n);
+   const name='mks-'+i+'-'+options.paper+'-'+options.orientation+'-'+options.mode+'-'+n;
+   const input=join(folder,name+'.html'),output=join(folder,name+'.pdf');
+   // Unique test QR for all small print jobs. Large pagination fixtures reuse an
+   // actual QR bitmap to keep CI focused on page count and text extraction.
+   const fixture=n>40?pngForQr({...vouchers[0],loginURL:'http://loyaltech.gtlo/login'}):null;
+   writeFileSync(input,printDocument(vouchers,{},fixture?()=>fixture:pngForQr,options));
+   execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-pdf-header-footer','--virtual-time-budget=2000','--user-data-dir='+join(folder,'chrome'),'--print-to-pdf='+output,pathToFileURL(input).href],{stdio:'ignore',timeout:90000});
    const info=execFileSync('pdfinfo',[output],{encoding:'utf8'});
-   assert.equal(Number(info.match(/^Pages:\s+(\d+)/m)[1]),Math.ceil(n/20),paper+' '+n);
+   assert.equal(Number(info.match(/^Pages:\s+(\d+)/m)[1]),Math.ceil(n/layout.perPage),name+' pages');
    const [,width,height]=info.match(/^Page size:\s+([\d.]+) x ([\d.]+) pts/m);
-   assert.ok(Math.abs(Number(width)-(paper==='A4'?297:330)*72/25.4)<2,info);
-   assert.ok(Math.abs(Number(height)-210*72/25.4)<2,info);
+   assert.ok(Math.abs(Number(width)-layout.pageWidth*72/25.4)<2,info);
+   assert.ok(Math.abs(Number(height)-layout.pageHeight*72/25.4)<2,info);
+   const extracted=execFileSync('pdftotext',[output,'-'],{encoding:'utf8'});
+   for(const v of vouchers)assert.equal(extracted.split(v.code).length-1,1,name+' missing/duplicate: '+v.code);
+   assert.doesNotMatch(extracted,/file:\/\//);
+   if(previewDir&&n===20&&options.orientation==='landscape'&&options.mode==='fit')copyFileSync(output,join(previewDir,'Voucher-MKS-V46-'+options.paper+'.pdf'));
   }
  }finally{rmSync(folder,{recursive:true,force:true});}
 });
