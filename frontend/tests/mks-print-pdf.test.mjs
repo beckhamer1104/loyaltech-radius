@@ -64,3 +64,24 @@ test('dual long credentials print as complete strings on A4/F4',()=>{
   }
  }finally{rmSync(folder,{recursive:true,force:true});}
 });
+
+// The live lab 5x4 layout uses short numeric vouchers without usage caps.
+test('expanded short numeric vouchers fill one A4/F4 sheet and remain intact',()=>{
+ const folder=mkdtempSync(join(tmpdir(),'lt-mks-roomy-'));
+ const chrome=process.env.CHROME_BIN||'google-chrome';
+ try{
+  const vouchers=demo(20).map((v,i)=>({...v,code:String(630000+i),pass:String(630000+i),type:'same',quota:'UNLIMITED',duration:'UNLIMITED',agent:'Aldo',agentKey:'lab-aldo'}));
+  for(const paper of ['A4','F4']){
+   const options={...DEFAULT_PRINT_OPTIONS,paper};
+   const input=join(folder,paper+'.html'),output=join(folder,paper+'.pdf');
+   writeFileSync(input,printDocument(vouchers,{},pngForQr,options));
+   execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-pdf-header-footer','--virtual-time-budget=2000','--user-data-dir='+join(folder,'chrome'),'--print-to-pdf='+output,pathToFileURL(input).href],{stdio:'ignore',timeout:90000});
+   const info=execFileSync('pdfinfo',[output],{encoding:'utf8'});
+   assert.equal(Number(info.match(/^Pages:\s+(\d+)/m)[1]),1);
+   const extracted=execFileSync('pdftotext',[output,'-'],{encoding:'utf8'});
+   for(const v of vouchers)assert.equal(extracted.split(v.code).length-1,1,paper+' missing/split/duplicate code');
+   assert.equal((extracted.match(/MASA AKTIF:/g)||[]).length,20,paper+' validity labels');
+   assert.equal((extracted.match(/AGEN: Aldo/g)||[]).length,20,paper+' agent labels');
+  }
+ }finally{rmSync(folder,{recursive:true,force:true});}
+});
