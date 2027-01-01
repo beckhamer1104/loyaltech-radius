@@ -34,7 +34,7 @@ function Machine({value}:{value:string}){
   <label className="text-sm font-semibold">Server Machine ID</label>
   <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-muted p-3">
    <code className="min-w-0 flex-1 break-all text-xs font-medium">{value||'Belum tersedia'}</code>
-   <Button type="button" size="sm" variant="outline" disabled={!value} onClick={async()=>{try{await copy(value);setMessage('Machine ID disalin.')}catch{setMessage('Salin Machine ID secara manual.')}}><Copy className="w-4 h-4" aria-hidden="true"/><span>Salin</span></Button>
+   <Button type="button" size="sm" variant="outline" disabled={!value} onClick={async()=>{try{await copy(value);setMessage('Machine ID disalin.')}catch{setMessage('Salin Machine ID secara manual.')}}}><Copy className="w-4 h-4" aria-hidden="true"/><span>Salin</span></Button>
   </div>
   {message&&<p role="status" className="text-xs text-muted-foreground">{message}</p>}
  </div>
