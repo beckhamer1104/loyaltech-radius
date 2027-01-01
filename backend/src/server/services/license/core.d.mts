@@ -6,6 +6,7 @@ export type LicenseMetadata = {type:LicenseType; routerDeviceId:string|null; sta
 export class LicenseError extends Error { constructor(code:string,message:string); code:string; }
 export function makeServerMachineId(machineId:string,installationId:string):string;
 export function isChrBoardName(boardName:unknown):boolean;
+export function parseNewRouterIdentityRequest(body:unknown):{ipAddress:string;username:string;password:string;port:number};
 export function makeRouterDeviceId(kind:'routerboard'|'chr',rawIdentifier:unknown):string;
 export function keyIdForKey(key:unknown):string;
 export function verifyLicense(token:string,publicKeys:Record<string,string>,machineId:string,options?:{now?:number;allowExpired?:boolean;routerId?:string}):LicensePayload;

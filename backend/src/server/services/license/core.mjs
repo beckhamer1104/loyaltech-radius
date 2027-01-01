@@ -5,6 +5,7 @@ import {
   mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { isIP } from 'node:net';
 
 export const PRODUCT = 'loyaltech-radius';
 export const MAX_TOKEN_LENGTH = 8192;
@@ -30,6 +31,24 @@ export function makeServerMachineId(machineId, installationId) {
 // Match the complete leading CHR token; never use the board name as the device ID.
 export function isChrBoardName(boardName) {
   return typeof boardName === 'string' && /^CHR(?:\s|$)/i.test(boardName.trim());
+}
+// Input for the Super Admin identity-only pre-registration flow. No DNS resolution,
+// loopback, link-local/metadata targets, command input or ambiguous request mode.
+export function parseNewRouterIdentityRequest(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 5 ||
+      !['mode','ipAddress','username','password','port'].every(key=>Object.hasOwn(body,key)) ||
+      body.mode !== 'new' || typeof body.ipAddress !== 'string' ||
+      isIP(body.ipAddress) !== 4 ||
+      typeof body.username !== 'string' || !body.username.trim() || body.username.length > 128 ||
+      typeof body.password !== 'string' || !body.password || body.password.length > 512 ||
+      /[\x00-\x1f\x7f]/.test(body.username) || /[\x00-\x1f\x7f]/.test(body.password) ||
+      !Number.isInteger(body.port) || body.port < 1 || body.port > 65535)
+    fail('FORMAT','Data koneksi MikroTik tidak valid.');
+  const [a,b] = body.ipAddress.split('.').map(Number);
+  if (a === 0 || a === 127 || a >= 224 || (a === 169 && b === 254))
+    fail('FORMAT','Alamat IPv4 MikroTik tidak diizinkan.');
+  return {ipAddress:body.ipAddress, username:body.username, password:body.password, port:body.port};
 }
 export function makeRouterDeviceId(kind, rawIdentifier) {
   if (kind !== 'routerboard' && kind !== 'chr') fail('DEVICE_ID_UNAVAILABLE', 'Tipe perangkat tidak didukung.');

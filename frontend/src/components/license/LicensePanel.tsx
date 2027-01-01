@@ -13,7 +13,7 @@ import { MKS_MANROPE_DATA } from '@/lib/utils/mksManrope.mjs';
 type LicenseMetadata = {type:'owner'|'router'|'onboarding'; routerDeviceId:string|null; licenseId:string|null; issuedAt:string|null; expiresAt:string|null; status:string};
 type HistoryItem = {at:string;action:string;licenseId?:string|null;type?:string;routerDeviceId?:string|null};
 type Status = {machineId:string;configured:boolean;active:boolean;owner?:boolean;licenses?:LicenseMetadata[];routers?:{id:string;name:string;isActive:boolean}[];history?:HistoryItem[]};
-type Identity = {routerId:string;identity:{deviceId:string;model:string;kind:string};status:string;connection:string;licenseId:string|null;expiresAt:string|null};
+type Identity = {routerId:string|null;identity:{deviceId:string;model:string;kind:string};status:string;connection:string;licenseId:string|null;expiresAt:string|null};
 const formatDate = (s:string|null) => s && Number.isFinite(Date.parse(s)) ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'Asia/Makassar'}).format(new Date(s)) : '—';
 const remainingDays = (s:string|null) => s && Number.isFinite(Date.parse(s)) ? Math.max(0,Math.ceil((Date.parse(s)-Date.now())/86400000)) : null;
 const stateLabel = (status:string) => ({
@@ -105,6 +105,49 @@ export function ActivationPanel(){
   </div>
  </main></FontWrapper>
 }
+function NewRouterIdentity({machineId}:{machineId:string}){
+ const [pending,setPending]=useState<Identity|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const identify=async(e:FormEvent<HTMLFormElement>)=>{
+  e.preventDefault();const form=e.currentTarget;const data=new FormData(form);
+  if(busy)return;
+  setBusy(true);setPending(null);setMessage('');
+  try{
+   const response=await request<Identity>('/api/admin/license/identify',{
+    mode:'new',ipAddress:String(data.get('ipAddress')??'').trim(),username:String(data.get('username')??''),
+    password:String(data.get('password')??''),port:Number(data.get('port')),
+   });
+   if(response.routerId!==null||!(/^[0-9A-F]{64}$/).test(response.identity?.deviceId))throw new Error('Identitas perangkat tidak valid.');
+   setPending(response);
+  }catch(err){setMessage(err instanceof Error?err.message:'Identifikasi gagal.')}
+  finally{const field=form.elements.namedItem('password');if(field instanceof HTMLInputElement)field.value='';setBusy(false)}
+ };
+ const exportPending=()=>{
+  if(!pending)return;
+  const blob=new Blob([JSON.stringify({product:'loyaltech-radius',serverMachineId:machineId,devices:[{model:pending.identity.model,routerDeviceId:pending.identity.deviceId}]},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='loyaltech-device-info.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ const fieldClass='w-full rounded-lg border border-border bg-background p-2 text-sm';
+ return <section className="ao-card p-4 space-y-3">
+  <h2 className="font-semibold">Identifikasi MikroTik baru</h2>
+  <p className="text-sm text-muted-foreground">Isi alamat IPv4 dan kredensial API untuk membaca Device ID sebelum pendaftaran. Tidak ada konfigurasi MikroTik atau data router yang disimpan.</p>
+  <form onSubmit={identify} className="space-y-3">
+   <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2" onChange={()=>{setPending(null);setMessage('')}}>
+    <label className="space-y-1 text-sm">Alamat IPv4<input className={fieldClass} name="ipAddress" placeholder="192.168.88.1" maxLength={15} autoComplete="off" required/></label>
+    <label className="space-y-1 text-sm">Port API<input className={fieldClass} name="port" type="number" min={1} max={65535} defaultValue={8728} required/></label>
+    <label className="space-y-1 text-sm">Username API<input className={fieldClass} name="username" maxLength={128} autoComplete="off" required/></label>
+    <label className="space-y-1 text-sm">Password API<input className={fieldClass} name="password" type="password" maxLength={512} autoComplete="current-password" required/></label>
+   </fieldset>
+   <Button type="submit" disabled={busy}><Router className="w-4 h-4"/>{busy?'Memeriksa…':'Identifikasi perangkat'}</Button>
+  </form>
+  {message&&<p role="status" className="text-sm text-muted-foreground">{message}</p>}
+  {pending&&<div className="rounded-lg border border-border p-3 space-y-2 min-w-0">
+   <p className="text-sm font-medium">{pending.identity.model} · {stateLabel(pending.status)}</p>
+   <p className="text-xs text-muted-foreground">Router Device ID</p><code className="block break-all text-xs">{pending.identity.deviceId}</code>
+   <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={async()=>{try{await copy(pending.identity.deviceId);setMessage('Device ID disalin.')}catch{setMessage('Salin Device ID secara manual.')}}}><Copy className="w-4 h-4"/>Salin Device ID</Button><Button type="button" variant="outline" size="sm" onClick={exportPending}><Download className="w-4 h-4"/>Ekspor identitas</Button></div>
+   <p className="text-xs text-muted-foreground">{good(pending.status)?'Lisensi valid. Daftarkan perangkat di menu Network → Routers.':'Kirim Machine ID dan Device ID kepada vendor, lalu aktifkan lisensi perangkat pada formulir di atas sebelum mendaftarkan MikroTik.'}</p>
+  </div>}
+ </section>
+}
 export function LicenseCenter(){
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState(''),[ids,setIds]=useState<Record<string,Identity>>({}),[busy,setBusy]=useState<string|null>(null);
  const [ipErrors,setIpErrors]=useState<Record<string,string>>({});
@@ -140,6 +183,7 @@ export function LicenseCenter(){
       <TokenForm endpoint="/api/admin/license/activate" enabled={status.configured} onSuccess={()=>{refresh();setIds({})}}/>
     </section>
    </div>
+   {status.active&&<NewRouterIdentity machineId={status.machineId}/>}
    <section className="ao-card p-4 space-y-3"><h2 className="font-semibold">MikroTik terdaftar</h2>
     <p className="text-sm text-muted-foreground">Satu lisensi untuk satu MikroTik. Periksa perangkat untuk memperoleh Device ID, lalu ekspor identitas untuk vendor. Perangkat yang belum diperiksa tidak dihitung sebagai terverifikasi.</p>
     <div className="flex flex-wrap gap-3 text-xs">

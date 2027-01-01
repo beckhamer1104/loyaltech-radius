@@ -4,7 +4,7 @@ import { generateKeyPairSync, sign, randomUUID } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, symlinkSync, chmodSync, readdirSync, cpSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { LicenseStore, verifyLicense, keyIdForKey, makeServerMachineId, isChrBoardName, makeRouterDeviceId } from '../src/server/services/license/core.mjs';
+import { LicenseStore, verifyLicense, keyIdForKey, makeServerMachineId, isChrBoardName, parseNewRouterIdentityRequest, makeRouterDeviceId } from '../src/server/services/license/core.mjs';
 
 const CREATED=Date.parse('2027-01-01T00:00:00.000Z');
 const MACHINE='0123456789abcdef0123456789abcdef';
@@ -52,6 +52,17 @@ test('CHR board classifier recognizes the real QEMU name without matching unrela
   assert.equal(makeRouterDeviceId('chr',systemId),makeRouterDeviceId('chr',systemId.toUpperCase()));
   assert.notEqual(makeRouterDeviceId('chr',systemId),makeRouterDeviceId('routerboard',systemId));
   assert.throws(()=>makeRouterDeviceId('chr',undefined),code('DEVICE_ID_UNAVAILABLE'));
+});
+test('Pre-registration identity request accepts only a bounded numeric IPv4 credential request',()=>{
+  const valid={mode:'new',ipAddress:'172.31.205.1',username:'api-user',password:'example',port:8728};
+  assert.deepEqual(parseNewRouterIdentityRequest(valid),{ipAddress:valid.ipAddress,username:valid.username,password:valid.password,port:valid.port});
+  assert.equal(parseNewRouterIdentityRequest({...valid,port:8729}).port,8729);
+  for(const body of [null,[],{}, {...valid,routerId:'existing'}, {...valid,command:'/system/reset-configuration'},
+    {...valid,ipAddress:'localhost'},{...valid,ipAddress:'127.0.0.1'},{...valid,ipAddress:'169.254.169.254'},
+    {...valid,ipAddress:'0.0.0.0'},{...valid,ipAddress:'224.0.0.1'},{...valid,ipAddress:'::1'},
+    {...valid,ipAddress:'169.254.1.1'},{...valid,port:'8728'},{...valid,port:0},{...valid,port:65536},
+    {...valid,username:' '},{...valid,password:'x'.repeat(513)},{...valid,password:'a\n'}])
+    assert.throws(()=>parseNewRouterIdentityRequest(body),code('FORMAT'));
 });
 test('Production trust anchor absent: fails closed without private/test key',t=>{
   const {store,newToken}=lab(t,{});
