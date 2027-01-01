@@ -54,9 +54,9 @@ jobs:
       - name: Generate Prisma client (no database migration)
         working-directory: backend
         run: pnpm exec prisma generate
-      - name: Confirm license candidate has no production or private key
+      - name: Validate vendor public trust anchor and reject private keys
         run: |
-          node -e 'const k=require("./backend/src/server/services/license/trusted-keys.json"); if(Object.keys(k).length) process.exit(1)'
+          node --input-type=module -e 'import {keyIdForKey} from "./backend/src/server/services/license/core.mjs"; import {readFileSync} from "node:fs"; const k=JSON.parse(readFileSync("./backend/src/server/services/license/trusted-keys.json","utf8")); if(Object.keys(k).length!==1 || Object.entries(k).some(([id,pem])=>keyIdForKey(pem)!==id)) process.exit(1)'
           ! grep -R -E -- "-----BEGIN ([A-Z]+ )?PRIVATE KEY-----" backend/src/server/services/license
       - name: Build backend
         working-directory: backend
