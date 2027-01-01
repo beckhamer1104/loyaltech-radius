@@ -44,3 +44,23 @@ test('Chromium print PDF physical size, exact pagination, every dummy credential
   }
  }finally{rmSync(folder,{recursive:true,force:true});}
 });
+
+// Exercise the live lab failure case: both credentials are 14 characters,
+// and use isolated dummy values, never voucher credentials from production.
+test('dual long credentials print as complete strings on A4/F4',()=>{
+ const folder=mkdtempSync(join(tmpdir(),'lt-mks-long-'));
+ const chrome=process.env.CHROME_BIN||'google-chrome';
+ try{
+  const vouchers=demo(3).map((v,i)=>({...v,type:'different',code:'LTTEST1234567'+i,pass:'WXYZ123456789'+i}));
+  for(const paper of ['A4','F4'])for(const mode of ['fit','original']){
+   const options={...DEFAULT_PRINT_OPTIONS,paper,mode};
+   const input=join(folder,paper+'-'+mode+'.html'),output=join(folder,paper+'-'+mode+'.pdf');
+   writeFileSync(input,printDocument(vouchers,{},pngForQr,options));
+   execFileSync(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-pdf-header-footer','--virtual-time-budget=2000','--user-data-dir='+join(folder,'chrome'),'--print-to-pdf='+output,pathToFileURL(input).href],{stdio:'ignore',timeout:90000});
+   const info=execFileSync('pdfinfo',[output],{encoding:'utf8'});
+   assert.equal(Number(info.match(/^Pages:\s+(\d+)/m)[1]),1);
+   const extracted=execFileSync('pdftotext',[output,'-'],{encoding:'utf8'});
+   for(const v of vouchers)for(const value of [v.code,v.pass])assert.equal(extracted.split(value).length-1,1,paper+' '+mode+' missing, split or duplicate dummy credential');
+  }
+ }finally{rmSync(folder,{recursive:true,force:true});}
+});

@@ -152,3 +152,16 @@ test('Custom margins, center controls, invalid layout rejection and local per-ac
    assert.equal(readPrintPreference('admin','a').paper,'A4');
  }finally{delete globalThis.localStorage;}
 });
+
+test('live 14-character username/password use full-width credential rows without altering short template',()=>{
+ const v=admin({code:'LTTEST12345678',password:'WXYZ1234567890',voucherType:'different'});
+ const short=admin({code:'D000000',password:'P000000',voucherType:'different'});
+ for(const paper of ['A4','F4']){
+  const html=printDocument([v,short],{},()=>image,paper);
+  assert.equal((html.match(/class="lt-mks-creds dual stacked"/g)||[]).length,1);
+  assert.equal((html.match(/class="lt-mks-creds dual"/g)||[]).length,1);
+  assert.ok(html.includes(v.code));assert.ok(html.includes(v.pass));
+  assert.match(html,/white-space:nowrap;overflow-wrap:normal/);
+  assert.match(html,/--lt-code-size:6\.86px/);
+ }
+});

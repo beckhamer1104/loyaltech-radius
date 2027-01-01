@@ -1325,13 +1325,16 @@ function renderCard(v,company,image){
  const slogan=cfg.slogan??'Internet Cepat, Harga Hemat';
  const host=new URL(v.loginURL||'http://loyaltech.gtlo/login').host;
  const limits=[['KUOTA',v.quota],['DURASI',v.duration]].filter(([,x])=>x&&x!=='UNLIMITED'&&x!=='-');
- const code=(label,value,dual)=>'<div><div class="lt-mks-label">'+label+'</div><div class="lt-mks-code'+(value.length>(dual?16:20)?' extra-long':value.length>(dual?8:12)?' long':'')+'">'+esc(value)+'</div></div>';
  const dual=v.type==='different'||v.code!==v.pass;
+ // Preserve the original side-by-side credentials for short codes. For longer
+ // credentials use the full width of the left column, without splitting a code.
+ const stacked=dual&&Math.max(v.code.length,v.pass.length)>8;
+ const code=(label,value,dual)=>'<div><div class="lt-mks-label">'+label+'</div><div class="lt-mks-code'+(value.length>(dual?16:20)?' extra-long':value.length>(dual?8:12)?' long':'')+'"'+(stacked?' style="--lt-code-size:'+Math.min(7.2,96/Math.max(1,value.length)).toFixed(2)+'px"':'')+'>'+esc(value)+'</div></div>';
  const qr=safeImage(image);if(!qr)throw new Error('QR tidak berhasil dibuat.');
  return '<article class="lt-mks-card" style="--lt-price:'+color+';--lt-ink:'+readableInk(color)+';--lt-agent:'+ac+';--lt-agent-tint:'+agentTint(ac)+'">'+
  '<div class="lt-mks-head"><div class="lt-mks-brand">'+(logo?'<img class="lt-mks-logo" src="'+esc(logo)+'" alt="">':'<span class="lt-mks-logo lt-mks-logo-fallback">LT</span>')+
  '<div class="lt-mks-brandcopy"><div class="lt-mks-wordmark">'+esc(brand)+'</div>'+(slogan?'<div class="lt-mks-slogan">'+esc(slogan)+'</div>':'')+'</div></div><div class="lt-mks-price"><small>Rp </small>'+money(v.price)+'</div></div>'+
- '<div class="lt-mks-body"><div class="lt-mks-left'+(limits.length?'':' unlimited')+'"><div class="lt-mks-creds'+(dual?' dual':'')+'">'+code(dual?'USERNAME':'VOUCHER',v.code,dual)+(dual?code('PASSWORD',v.pass,dual):'')+'</div>'+
+ '<div class="lt-mks-body"><div class="lt-mks-left'+(limits.length?'':' unlimited')+'"><div class="lt-mks-creds'+(dual?' dual':'')+(stacked?' stacked':'')+'">'+code(dual?'USERNAME':'VOUCHER',v.code,dual)+(dual?code('PASSWORD',v.pass,dual):'')+'</div>'+
  '<div class="lt-mks-meta">MASA AKTIF: '+esc(limits.length?v.validity:v.validity.replace(/^(\d+) (\S+)$/,(_,n,u)=>n+'-'+u[0]+u.slice(1).toLowerCase()))+(limits.length?'<div class="lt-mks-limits">'+limits.map(([label,value])=>'<div><span>'+label+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>':'')+'</div>'+
  '<div class="lt-mks-how">Hubungkan ke WiFi '+esc(brand==='LOYAL TECH WiFi'?'Loyal Tech':brand)+'<br>Buka browser: '+esc(host)+'</div></div>'+
  '<div class="lt-mks-right"><img class="lt-mks-qr" src="'+qr+'" alt="QR login"><div class="lt-mks-qr-label">SCAN UNTUK LOGIN</div></div></div>'+
@@ -1370,6 +1373,9 @@ const LAYOUT_CSS=`
 .lt-mks-grid.lt-fit.lt-tall .lt-mks-creds{height:auto;min-height:20px}
 .lt-mks-grid.lt-fit.lt-tall .lt-mks-head .lt-mks-logo{width:16px;height:16px}
 .lt-mks-grid.lt-fit.lt-tall .lt-mks-wordmark{white-space:normal;overflow-wrap:anywhere}
+.lt-mks-grid .lt-mks-creds.dual.stacked{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto;min-height:28px}
+.lt-mks-grid .lt-mks-creds.dual.stacked>div+div{border-left:0;border-top:1px solid #888}
+.lt-mks-grid .lt-mks-creds.dual.stacked .lt-mks-code{font-size:var(--lt-code-size);line-height:8px;white-space:nowrap;overflow-wrap:normal;overflow:visible}
 .lt-mks-grid.lt-plain .lt-mks-card:before{display:none}
 .lt-mks-grid.lt-plain .lt-mks-footer{background:white;color:var(--lt-price);border-top:1px solid var(--lt-price)}
 .lt-mks-grid.lt-no-border .lt-mks-card{border-color:transparent}
