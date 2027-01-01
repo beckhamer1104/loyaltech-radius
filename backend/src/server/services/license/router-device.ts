@@ -5,7 +5,7 @@ import { licenseStore } from './store';
 
 type RouterCredentials = {ipAddress:string; username:string|null; password:string|null; port:number};
 export type RouterIdentity = {deviceId:string; model:string; kind:'routerboard'|'chr'};
-type RouterReader = {write(command:string, params?:string[]):Promise<any[]>};
+type RouterReader = {write(command:string, params:string[]):Promise<unknown[]>};
 
 function deadline<T>(work:Promise<T>,ms:number):Promise<T>{
   let timer:ReturnType<typeof setTimeout>|undefined;

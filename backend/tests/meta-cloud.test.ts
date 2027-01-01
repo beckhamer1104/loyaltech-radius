@@ -70,7 +70,7 @@ async function main() {
 
   // Tanpa template: galat jelas, tidak mencoba template
   seq.length = 0;
-  await assert.rejects(() => sendViaMetaCloud(base, '0812345', 'hai', windowThenOk), /131047.*template/s);
+  await assert.rejects(() => sendViaMetaCloud(base, '0812345', 'hai', windowThenOk), /131047[\s\S]*template/);
   assert.deepEqual(seq, ['text']);
 
   // Token salah, Phone Number ID salah
