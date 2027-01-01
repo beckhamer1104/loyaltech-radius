@@ -14,6 +14,8 @@ for i in {1..30}; do
 done
 test -f "$d/license-state.ready"
 cd frontend/.next/standalone/frontend
+# Deliberately differ from the CI build-time URL: artifacts must be portable.
+export NEXTAUTH_URL='https://v46-lab.invalid:8443/salfanet/api/auth'
 PORT=3010 HOSTNAME=127.0.0.1 NODE_ENV=production node server.js >"$d/server.log" 2>&1 &
 pid=$!
 base=http://127.0.0.1:3010/salfanet
@@ -28,7 +30,20 @@ assert_redirect(){
   local path="$1" target="$2" code
   code=$(req "$base$path" -o /dev/null -D "$d/redirect" -w '%{http_code}')
   case "$code" in 301|302|303|307|308) ;; *) echo "Expected redirect for $path, got $code"; exit 1;; esac
-  grep -qi "location: .*\/salfanet/$target" "$d/redirect"
+  python3 - "$d/redirect" "$target" <<'PY'
+import sys, os
+from pathlib import Path
+from urllib.parse import urlsplit
+headers = Path(sys.argv[1]).read_text().splitlines()
+locations = [line.split(':', 1)[1].strip() for line in headers
+             if line.lower().startswith('location:')]
+assert len(locations) == 1, locations
+actual = urlsplit(locations[0])
+expected = urlsplit(os.environ['NEXTAUTH_URL'])
+assert (actual.scheme, actual.netloc, actual.path) == (
+    expected.scheme, expected.netloc, '/salfanet/' + sys.argv[2]
+), locations
+PY
 }
 assert_redirect /admin/login activate
 assert_redirect /admin activate
@@ -67,5 +82,18 @@ req -f "$base/api/auth/csrf" -D "$d/headers" -o "$d/csrf"
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1])).get("csrfToken")' "$d/csrf"
 grep -qi 'set-cookie: __Secure-salfanet.csrf-token=' "$d/headers"
 grep -qi 'path=/salfanet' "$d/headers"
+grep -qi 'set-cookie: __Secure-salfanet.csrf-token=.*; Secure' "$d/headers"
+req -f "$base/api/auth/providers" -o "$d/providers"
+python3 - "$d/providers" <<'PY'
+import json, os, sys
+from urllib.parse import urlsplit
+providers = json.load(open(sys.argv[1]))
+expected = urlsplit(os.environ['NEXTAUTH_URL'])
+assert providers, 'No NextAuth providers'
+for provider in providers.values():
+    actual = urlsplit(provider['callbackUrl'])
+    assert (actual.scheme, actual.netloc) == (expected.scheme, expected.netloc)
+    assert actual.path.startswith('/salfanet/api/auth/callback/')
+PY
 assert_redirect /admin admin/login
 echo 'REMOTE SMOKE PASS: license gate inactive/unavailable/active, assets, CSRF cookie, unauthenticated admin redirect'
