@@ -178,6 +178,25 @@ export class LicenseStore {
     const valid=licenses.filter(l=>['Active','Permanent','Expiring soon'].includes(l.status));
     return { machineId, configured, active:configured&&valid.length>0, owner:configured&&valid.some(l=>l.type==='owner'), licenses };
   }
+  // Informational audit history; only return bounded, validated metadata. It is
+  // never used as an authorization input and never returns token/customer data.
+  history() {
+    privateDirectory(this.dir);
+    const names=readdirSync(this.dir).filter(n=>/^event-[0-9a-f-]{36}\.json$/.test(n));
+    if(names.length>10000) fail('STORAGE','Riwayat lisensi perlu diarsipkan oleh administrator.');
+    const events=[];
+    for(const name of names) {
+      try {
+        const event=JSON.parse(readPrivate(path.join(this.dir,name),2048));
+        if(!event||!Number.isFinite(isoMillis(event.at))||!['activate','renew'].includes(event.action)||
+          !UUID.test(event.licenseId)||!['owner','onboarding','router'].includes(event.type)||
+          (event.type==='router'?!ID.test(event.routerDeviceId):event.routerDeviceId!==null)) continue;
+        events.push({at:event.at,action:event.action,licenseId:event.licenseId,type:event.type,routerDeviceId:event.routerDeviceId});
+      } catch { /* corrupted, missing, or unsafe event is not a valid history entry */ }
+    }
+    events.sort((a,b)=>b.at.localeCompare(a.at)||b.licenseId.localeCompare(a.licenseId));
+    return events.slice(0,100);
+  }
   importToken(token, {bootstrap=false}={}) {
     privateDirectory(this.dir);
     const lock=path.join(this.dir,'activation.lock');

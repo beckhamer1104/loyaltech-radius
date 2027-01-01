@@ -19,6 +19,8 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import { writeFile, unlink } from 'fs/promises';
 import { createLogger } from '@/lib/logger';
+import { requireLicensedNas } from '@/server/services/license/router-entitlement';
+import { licenseStore } from '@/server/services/license/store';
 
 const log = createLogger('service.radius.coa.service');
 
@@ -72,6 +74,7 @@ async function executeRadclient(
 ): Promise<CoAResult> {
   const tmpFile = `/tmp/coa-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`;
   try {
+    const { identity } = await requireLicensedNas(host);
     // Write attributes to a temp file — avoids shell quoting/injection issues
     await writeFile(tmpFile, attributes + '\n');
 
@@ -82,6 +85,7 @@ async function executeRadclient(
     
     log.info(`[CoA] Sending ${type} to NAS ${host}:${port}`);
     
+    licenseStore.assertRouter(identity.deviceId);
     const { stdout, stderr } = await execAsync(command, { timeout: 10000 });
     
     const output = stdout + stderr;
@@ -416,3 +420,4 @@ export async function testLocalCoA(): Promise<CoAResult> {
   log.info(`[CoA] Testing local FreeRADIUS CoA (127.0.0.1:3799)`);
   return executeRadclient('127.0.0.1', '3799', 'coa', DEFAULT_COA_SECRET, 'User-Name=__test__');
 }
+

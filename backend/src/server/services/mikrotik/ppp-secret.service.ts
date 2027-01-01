@@ -1,5 +1,6 @@
 import 'server-only'
-import { RouterOSAPI } from 'node-routeros'
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros'
+import { RouterOSAPI as AccountingRouterOSAPI } from 'node-routeros'
 import { prisma } from '@/server/db/client'
 
 export interface PppSecretParams {
@@ -318,6 +319,7 @@ export async function listPppSecrets(routerId: string): Promise<Array<{ name: st
  * @param routerId - Router UUID
  * @returns Set of usernames currently active on the router
  */
+// Accounting continuity only: this function reads existing PPP sessions; never writes.
 export async function listPppActive(routerId: string): Promise<Set<string>> {
   const router = await getRouterConfig(routerId)
   if (!router) throw new Error(`Router ${routerId} not found`)
@@ -326,7 +328,7 @@ export async function listPppActive(routerId: string): Promise<Set<string>> {
   const apiPort = router.port || 8728
   let api: any
   try {
-    api = new RouterOSAPI({
+    api = new AccountingRouterOSAPI({
       host,
       port: apiPort,
       user: router.username || '',

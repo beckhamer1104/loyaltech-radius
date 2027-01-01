@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission, checkPermission } from '@/server/middleware/api-auth';
 import { prisma } from '@/server/db/client';
-import { RouterOSAPI } from 'node-routeros';
-import { assertConnectedRouterLicense, assertRouterLicense } from '@/server/services/license/router-device';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
+import { assertRouterLicense } from '@/server/services/license/router-device';
 import { LicenseError } from '@/server/services/license/core.mjs';
 import { licenseError } from '@/server/services/license/http';
 import { BandwidthBusy, createBandwidthCoordinator, parseInterfaces, parseTraffic, validInterfaceName } from '@/server/services/mikrotik/dashboard-bandwidth-core.mjs';
@@ -36,7 +36,6 @@ async function withRouter<T>(router: RouterCredentials, read: (api: RouterOSAPI)
   api.on('error', () => {});
   try {
     await deadline(api.connect(), 4000);
-    await assertConnectedRouterLicense(api);
     return await deadline(read(api), 3500);
   } finally {
     try { await deadline(Promise.resolve(api.close()), 500); } catch { /* already closed */ }

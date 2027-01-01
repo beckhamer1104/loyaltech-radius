@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { TOTP } from 'otpauth';
 import { prisma } from '@/server/db/client';
+import { assertAdminEntryAllowed } from '@/server/services/license/admin-entry';
 import { logActivity } from '@/server/services/activity-log.service';
 
 const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET ||
@@ -56,6 +57,7 @@ export const authOptions: NextAuthOptions = {
         tfaCode: { label: '2FA Code', type: 'text' },
       },
       async authorize(credentials) {
+        assertAdminEntryAllowed();
         // -- Branch A: Two-Factor verification step --------------------------
         if (credentials?.tfaToken && credentials?.tfaCode) {
           const pending = await prisma.adminTwoFactorPending.findUnique({
@@ -312,3 +314,4 @@ export async function requireStaff(request: NextRequest | Request) {
   
   return user;
 }
+

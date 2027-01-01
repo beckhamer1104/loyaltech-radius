@@ -1,3 +1,4 @@
+import { adminEntryResponse } from '@/server/services/license/admin-entry';
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/server/db/client';
@@ -14,6 +15,8 @@ export async function POST(req: NextRequest) {
   if (limited) {
     return NextResponse.json({ success: false, error: 'Too many requests. Please try again later.' }, { status: 429 });
   }
+  const denied = adminEntryResponse();
+  if (denied) return denied;
   try {
     const { username, password } = await req.json();
 
@@ -66,3 +69,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Authentication error' }, { status: 500 });
   }
 }
+

@@ -1,5 +1,5 @@
 import 'server-only';
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { prisma } from '@/server/db/client';
 import { pppoeEventToken } from '@/server/services/network/pppoe-event.service';
 

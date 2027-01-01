@@ -1,6 +1,6 @@
 ﻿import { requirePermission } from '@/server/middleware/api-auth'
 import { prisma } from '@/server/db/client'
-import { RouterOSAPI } from 'node-routeros'
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros'
 
 // ⚠️ CLOUDFLARE CONSTRAINT: Hard timeout is 100s. maxDuration=90 keeps Next.js within that.
 // MUST stay at 90. Do NOT increase above 90 — Cloudflare will return HTTP 524 Gateway Timeout.

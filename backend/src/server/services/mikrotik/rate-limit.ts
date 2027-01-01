@@ -17,7 +17,7 @@ import 'server-only'
  * RouterOS API requires: /ip service set api enabled=yes
  */
 
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { sendCoARequest, isRadclientAvailable, sendDisconnectRequest } from '@/server/services/radius/coa.service';
 
 export interface RouterConfig {

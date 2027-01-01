@@ -15,6 +15,6 @@ export async function GET(){
     const routers=await prisma.router.findMany({
       where:{type:'mikrotik'},select:{id:true,name:true,isActive:true},orderBy:{name:'asc'},
     });
-    return result({...status,routers});
+    return result({...status,routers,history:licenseStore.history()});
   }catch(error){return licenseError(error)}
 }

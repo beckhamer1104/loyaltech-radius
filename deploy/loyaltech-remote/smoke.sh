@@ -1,17 +1,59 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 d=$(mktemp -d)
+root=$(pwd)
+printf 'inactive\n' >"$d/license-state"
+python3 "$root/deploy/loyaltech-remote/license-smoke-fixture.py" "$d/license-state" >"$d/fixture.log" 2>&1 &
+fixture=$!
+pid=''
+trap '[[ -z $pid ]] || kill "$pid" 2>/dev/null || :; kill "$fixture" 2>/dev/null || :; cat "$d/fixture.log"; [[ ! -f "$d/server.log" ]] || cat "$d/server.log"; rm -rf "$d"' EXIT
+for i in {1..30}; do
+  [[ -f "$d/license-state.ready" ]] && break
+  kill -0 "$fixture"
+  sleep 1
+done
+test -f "$d/license-state.ready"
 cd frontend/.next/standalone/frontend
 PORT=3010 HOSTNAME=127.0.0.1 NODE_ENV=production node server.js >"$d/server.log" 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || :; cat "$d/server.log"; rm -rf "$d"' EXIT
-origin=https://loyaltech.tail69b8fa.ts.net:10000
 base=http://127.0.0.1:3010/salfanet
 req(){ curl --max-time 15 -sS -H 'Host: loyaltech.tail69b8fa.ts.net:10000' -H 'X-Forwarded-Proto: https' "$@"; }
 for i in {1..30}; do
-  if req -f "$base/admin/login" -o "$d/login"; then break; fi
+  if req -f "$base/activate" -o "$d/activation"; then break; fi
   sleep 2
 done
+test -s "$d/activation"
+grep -q 'Aktivasi Lisensi' "$d/activation"
+assert_redirect(){
+  local path="$1" target="$2" code
+  code=$(req "$base$path" -o /dev/null -D "$d/redirect" -w '%{http_code}')
+  case "$code" in 301|302|303|307|308) ;; *) echo "Expected redirect for $path, got $code"; exit 1;; esac
+  grep -qi "location: .*\/salfanet/$target" "$d/redirect"
+}
+assert_redirect /admin/login activate
+assert_redirect /admin activate
+
+# Actual rendered frontend with synthetic Machine ID only. Browser is required
+# in the V4.6 workflow, and the output is clearly a fixture (not live hardware).
+if [[ -n ${RUNNER_TEMP:-} ]]; then
+  mkdir -p "$RUNNER_TEMP/v46-review"
+  chrome=${CHROME_BIN:-google-chrome}
+  timeout 60 "$chrome" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
+    --user-data-dir="$d/chrome-dom" --window-size=1280,900 --virtual-time-budget=10000 \
+    --dump-dom http://127.0.0.1:3011/salfanet/activate >"$d/rendered.html" 2>"$d/chrome.log"
+  grep -q 'Aktivasi Lisensi' "$d/rendered.html"
+  grep -q '0000000000000000000000000000000000000000000000000000000000000000' "$d/rendered.html"
+  timeout 60 "$chrome" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu \
+    --user-data-dir="$d/chrome-screen" --window-size=1280,900 --virtual-time-budget=10000 \
+    --hide-scrollbars --screenshot="$RUNNER_TEMP/v46-review/activation.png" \
+    http://127.0.0.1:3011/salfanet/activate >>"$d/chrome.log" 2>&1
+  test -s "$RUNNER_TEMP/v46-review/activation.png"
+fi
+
+printf 'unavailable\n' >"$d/license-state"
+assert_redirect /admin/login activate
+printf 'active\n' >"$d/license-state"
+req -f "$base/admin/login" -o "$d/login"
 test -s "$d/login"
 python3 - "$d/login" <<'PY'
 import re,sys
@@ -25,7 +67,5 @@ req -f "$base/api/auth/csrf" -D "$d/headers" -o "$d/csrf"
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1])).get("csrfToken")' "$d/csrf"
 grep -qi 'set-cookie: __Secure-salfanet.csrf-token=' "$d/headers"
 grep -qi 'path=/salfanet' "$d/headers"
-code=$(req "$base/admin" -o /dev/null -D "$d/redirect" -w '%{http_code}')
-case "$code" in 301|302|303|307|308) ;; *) echo "Admin auth guard failed: $code"; exit 1;; esac
-grep -qi 'location: .*\/salfanet/admin/login' "$d/redirect"
-echo 'REMOTE SMOKE PASS: assets, CSRF cookie, unauthenticated admin redirect'
+assert_redirect /admin admin/login
+echo 'REMOTE SMOKE PASS: license gate inactive/unavailable/active, assets, CSRF cookie, unauthenticated admin redirect'

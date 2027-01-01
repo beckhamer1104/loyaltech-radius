@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/server/db/client';
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { sendDisconnectRequest, isRadclientAvailable } from '@/server/services/radius/coa.service';
 import { logActivity } from '@/server/services/activity-log.service';
 import { requireAnyPermission } from '@/server/middleware/api-auth';

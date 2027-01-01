@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/server/middleware/api-auth';
 import { prisma } from '@/server/db/client';
-const RouterOSAPI = require('node-routeros').RouterOSAPI;
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 
 interface MikrotikInterface {
   name: string;

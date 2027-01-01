@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/server/db/client';
 import { requirePermission, requireAnyPermission } from '@/server/middleware/api-auth';
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { mikrotikRate } from '@/server/services/mikrotik/speed-order';
 
 const CMD_TIMEOUT = 12_000; // 12 seconds per command

@@ -4,8 +4,10 @@ import { promisify } from 'util'
 import { writeFile, unlink } from 'fs/promises'
 import { prisma } from '@/server/db/client'
 import { nowWIB } from '@/lib/timezone'
-import { RouterOSAPI } from 'node-routeros'
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros'
 import { createLogger } from '@/lib/logger';
+import { requireLicensedNas } from '@/server/services/license/router-entitlement';
+import { licenseStore } from '@/server/services/license/store';
 
 const log = createLogger('service.radius.coa-handler.service');
 
@@ -63,6 +65,10 @@ export async function sendCoADisconnect(
   sessionId?: string,
   framedIp?: string
 ) {
+  // An unlicensed/ambiguous NAS must not cause either a disconnect or a
+  // synthetic stopped-accounting record.
+  const entitlement = await requireLicensedNas(nasIpAddress).catch(() => null)
+  if (!entitlement) return { success: false, message: 'NAS license unavailable', error: 'NAS license unavailable', coaSuccess: false, dbSuccess: false }
   let dbSuccess = false
   let coaSuccess = false
   
@@ -133,6 +139,7 @@ export async function sendCoADisconnect(
     
     log.info(`[CoA] Sending to ${nasIpAddress}:3799...`)
     
+    licenseStore.assertRouter(entitlement.identity.deviceId)
     const { stdout, stderr: _stderr } = await execAsync(command, { timeout: 8000 })
     
     // Cleanup temp file
@@ -339,13 +346,6 @@ export async function disconnectPPPoEUser(username: string) {
           select: { routerId: true, router: { select: { id: true, name: true } } },
         })
         let nas: any = pppoeUser?.router ?? null
-        // Fallback to any active router if user has no router assignment
-        if (!nas) {
-          nas = await prisma.router.findFirst({
-            where: { isActive: true },
-            orderBy: { createdAt: 'desc' },
-          })
-        }
         if (nas) {
           const { kickPppoeSession } = await import('@/server/services/mikrotik/ppp-secret.service')
           const kicked = await kickPppoeSession(nas.id, username)
@@ -361,20 +361,8 @@ export async function disconnectPPPoEUser(username: string) {
       return { success: true, message: 'No active session' }
     }
 
-    // Get NAS configuration — exact match first, then any active NAS
-    let nas = await prisma.router.findFirst({
-      where: { nasname: activeSession.nasipaddress },
-    })
-    if (!nas) {
-      nas = await prisma.router.findFirst({
-        where: { isActive: true },
-        orderBy: { createdAt: 'desc' },
-      })
-    }
-    if (!nas) {
-      log.info(`[CoA] NAS not found for ${activeSession.nasipaddress}`)
-      return { success: false, error: 'NAS not configured' }
-    }
+    // Authorize the unique physical NAS before changing the accounting record.
+    const { router: nas } = await requireLicensedNas(activeSession.nasipaddress)
 
     // Determine target IP (VPN-reachable management IP if available)
     const coaTargetIp = nas.ipAddress && nas.ipAddress !== nas.nasname
@@ -516,13 +504,8 @@ export async function addToMikrotikAddressList(
 ): Promise<boolean> {
   if (!framedIp || framedIp === '0.0.0.0') return false
 
-  let nas = await prisma.router.findFirst({ where: { nasname: nasIpAddress } })
-  if (!nas) {
-    nas = await prisma.router.findFirst({
-      where: { isActive: true },
-      orderBy: { createdAt: 'desc' },
-    })
-  }
+  const authorized = await requireLicensedNas(nasIpAddress).catch(() => null)
+  const nas = authorized?.router
   if (!nas || !nas.username || !nas.password) {
     log.info(`[CoA] addToMikrotikAddressList: no NAS with API credentials for ${nasIpAddress}`)
     return false

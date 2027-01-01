@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission, requireAnyPermission } from '@/server/middleware/api-auth';
 import { prisma } from '@/server/db/client';
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { generateUniqueReferralCode } from '@/server/services/referral.service';
 import { reloadFreeRadius } from '@/server/services/radius/freeradius.service';
 import { nowWIB } from '@/lib/timezone';

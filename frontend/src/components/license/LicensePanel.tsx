@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ShieldCheck, Copy, Upload, RefreshCw, Router, Download, KeyRound } from 'lucide-react';
 import { LoginLogo } from '@/components/auth/LoginLogo';
 import { Button } from '@/components/ui/button';
@@ -10,9 +11,16 @@ import { buildUrl } from '@/lib/api/client';
 import { MKS_MANROPE_DATA } from '@/lib/utils/mksManrope.mjs';
 
 type LicenseMetadata = {type:'owner'|'router'|'onboarding'; routerDeviceId:string|null; licenseId:string|null; issuedAt:string|null; expiresAt:string|null; status:string};
-type Status = {machineId:string;configured:boolean;active:boolean;owner?:boolean;licenses?:LicenseMetadata[];routers?:{id:string;name:string;isActive:boolean}[]};
+type HistoryItem = {at:string;action:string;licenseId?:string|null;type?:string;routerDeviceId?:string|null};
+type Status = {machineId:string;configured:boolean;active:boolean;owner?:boolean;licenses?:LicenseMetadata[];routers?:{id:string;name:string;isActive:boolean}[];history?:HistoryItem[]};
 type Identity = {routerId:string;identity:{deviceId:string;model:string;kind:string};status:string;connection:string;licenseId:string|null;expiresAt:string|null};
-const formatDate = (s:string|null) => s ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'Asia/Makassar'}).format(new Date(s)) : '—';
+const formatDate = (s:string|null) => s && Number.isFinite(Date.parse(s)) ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeZone:'Asia/Makassar'}).format(new Date(s)) : '—';
+const remainingDays = (s:string|null) => s && Number.isFinite(Date.parse(s)) ? Math.max(0,Math.ceil((Date.parse(s)-Date.now())/86400000)) : null;
+const stateLabel = (status:string) => ({
+  'Permanent':'Permanen','Active':'Aktif','Expiring soon':'Segera kedaluwarsa','Expired':'Kedaluwarsa',
+  'Invalid signature':'Tanda tangan tidak valid','Device mismatch':'Perangkat berbeda','Invalid':'Tidak valid',
+  'Unlicensed':'Belum berlisensi',
+} as Record<string,string>)[status] || status;
 const good=(status:string)=>['Permanent','Active','Expiring soon'].includes(status);
 
 async function request<T>(path:string,body?:object):Promise<T>{
@@ -61,20 +69,37 @@ function TokenForm({endpoint,onSuccess,enabled}:{endpoint:string;onSuccess:()=>v
 }
 export function ActivationPanel(){
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState(''),[logo,setLogo]=useState<string|null>(null);
- const refresh=()=>{setError('');request<Status>('/api/license/status').then(setStatus).catch(e=>setError(e.message))};
- useEffect(()=>{refresh();request<{company?:{logo?:string}}>('/api/public/company').then(data=>setLogo(data.company?.logo??null)).catch(()=>{})},[]);
+ const router=useRouter();
+ const generation=useRef(0);
+ const refresh=async(navigate=false)=>{
+   const current=++generation.current;
+   setError('');setStatus(null);
+   try{
+     const next=await request<Status>('/api/license/status');
+     if(current!==generation.current)return;
+     if(typeof next.configured!=='boolean'||typeof next.active!=='boolean')throw new Error('Status lisensi tidak valid.');
+     setStatus(next);
+     if(navigate && next.configured && next.active)router.replace('/admin/login');
+   }catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Status lisensi tidak tersedia.')}
+ };
+ useEffect(()=>{void refresh();request<{company?:{logo?:string}}>('/api/public/company').then(data=>setLogo(data.company?.logo??null)).catch(()=>{})},[]);
  return <FontWrapper><main className="min-h-screen flex items-center justify-center bg-background px-4 py-8 text-foreground">
   <div className="ao-card w-full max-w-lg p-6 space-y-5">
    <LoginLogo src={logo} alt="LoyalTech" fallbackIcon={ShieldCheck}/>
-   <header className="text-center space-y-2"><h1 className="text-xl font-bold">Aktivasi Lisensi</h1><p className="text-sm text-muted-foreground">LoyalTech Radius Full Features Edition</p></header>
+   <header className="text-center space-y-2"><h1 className="text-xl font-bold">Aktivasi Lisensi</h1><p className="text-sm text-muted-foreground">LoyalTech Radius V4.6 Commercial Edition</p></header>
    {!status&&!error&&<p role="status" className="text-sm">Memeriksa instalasi…</p>}
-   {error&&<p role="alert" className="text-sm text-red-500">{error} <Button variant="outline" size="sm" onClick={refresh}>Coba lagi</Button></p>}
+   {error&&<p role="alert" className="text-sm text-red-500">{error} <Button variant="outline" size="sm" onClick={()=>void refresh()}>Coba lagi</Button></p>}
    {status&&<>
     <Machine value={status.machineId}/>
-    {status.active?<div className="rounded-lg border border-green-600/40 p-3 text-sm"><ShieldCheck className="inline w-4 h-4 mr-1"/>Lisensi aktif. <Link className="text-primary underline" href="/admin/login">Masuk admin</Link></div>:<>
-     <p className="text-sm text-muted-foreground">Kirim Machine ID ke vendor untuk mendapatkan lisensi bertanda tangan. Aktivasi tidak memerlukan internet.</p>
+    {status.configured&&status.active?<div className="rounded-lg border border-green-600/40 p-3 text-sm"><ShieldCheck className="inline w-4 h-4 mr-1"/>Lisensi aktif. <Link className="text-primary underline" href="/admin/login">Masuk admin</Link></div>:<>
+     <ol className="list-decimal pl-5 space-y-1 text-sm text-muted-foreground">
+      <li>Salin Machine ID instalasi ini. Hubungi vendor melalui kontak resmi pembelian Anda.</li>
+      <li>Minta lisensi aktivasi awal untuk instalasi baru, atau lisensi perpanjangan bila masa berlaku habis.</li>
+      <li>Tempel License Key bertanda tangan atau unggah file .lt. Aktivasi berjalan offline.</li>
+     </ol>
+     <p className="text-xs text-muted-foreground">Semua fitur tersedia untuk perangkat berlisensi. Daftarkan setiap MikroTik di menu Pengaturan → Lisensi setelah aktivasi awal.</p>
      {!status.configured&&<p role="alert" className="text-sm text-amber-500">Public key vendor belum tersedia. Paket ini belum siap untuk aktivasi produksi.</p>}
-     <TokenForm endpoint="/api/license/activate" enabled={status.configured} onSuccess={refresh}/>
+     <TokenForm endpoint="/api/license/activate" enabled={status.configured} onSuccess={()=>void refresh(true)}/>
     </>}
    </>}
   </div>
@@ -82,18 +107,22 @@ export function ActivationPanel(){
 }
 export function LicenseCenter(){
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState(''),[ids,setIds]=useState<Record<string,Identity>>({}),[busy,setBusy]=useState<string|null>(null);
- const refresh=()=>{setError('');request<Status>('/api/admin/license').then(setStatus).catch(e=>setError(e.message))};
+ const [ipErrors,setIpErrors]=useState<Record<string,string>>({});
+ const generation=useRef(0);
+ const refresh=()=>{const current=++generation.current;setError('');setStatus(null);setIds({});setIpErrors({});
+  request<Status>('/api/admin/license').then(next=>{if(current===generation.current)setStatus(next)}).catch(e=>{if(current===generation.current)setError(e.message)})
+ };
  useEffect(refresh,[]);
- const identify=async(routerId:string)=>{setBusy(routerId);setError('');try{
-  const identity=await request<Identity>('/api/admin/license/identify',{routerId});setIds(old=>({...old,[routerId]:identity}));
- }catch(e){setError(e instanceof Error?e.message:'Gagal mengidentifikasi MikroTik.')}finally{setBusy(null)}};
+ const identify=async(routerId:string)=>{const current=generation.current;setBusy(routerId);setIpErrors(old=>({...old,[routerId]:''}));setIds(old=>{const next={...old};delete next[routerId];return next});try{
+  const identity=await request<Identity>('/api/admin/license/identify',{routerId});if(current===generation.current)setIds(old=>({...old,[routerId]:identity}));
+ }catch(e){if(current===generation.current)setIpErrors(old=>({...old,[routerId]:e instanceof Error?e.message:'Gagal mengidentifikasi MikroTik.'}))}finally{setBusy(null)}};
  const exportInfo=()=>{
   if(!status)return;
   const blob=new Blob([JSON.stringify({product:'loyaltech-radius',serverMachineId:status.machineId,devices:Object.values(ids).map(({identity})=>({model:identity.model,routerDeviceId:identity.deviceId}))},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob); const a=document.createElement('a');a.href=url;a.download='loyaltech-device-info.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  return <FontWrapper><div className="space-y-4 text-foreground">
-  <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">Lisensi</h1><p className="text-sm text-muted-foreground">LoyalTech Radius Full Features Edition</p></div><Button variant="outline" size="sm" onClick={refresh}><RefreshCw className="w-4 h-4"/>Segarkan</Button></header>
+  <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-bold">Lisensi</h1><p className="text-sm text-muted-foreground">LoyalTech Radius V4.6 Commercial Edition</p></div><Button variant="outline" size="sm" onClick={refresh}><RefreshCw className="w-4 h-4"/>Segarkan</Button></header>
   {error&&<p role="alert" className="text-sm text-red-500">{error}</p>}
   {!status&&!error&&<p role="status" className="text-sm">Memuat lisensi…</p>}
   {status&&<>
@@ -112,20 +141,38 @@ export function LicenseCenter(){
     </section>
    </div>
    <section className="ao-card p-4 space-y-3"><h2 className="font-semibold">MikroTik terdaftar</h2>
+    <p className="text-sm text-muted-foreground">Satu lisensi untuk satu MikroTik. Periksa perangkat untuk memperoleh Device ID, lalu ekspor identitas untuk vendor. Perangkat yang belum diperiksa tidak dihitung sebagai terverifikasi.</p>
+    <div className="flex flex-wrap gap-3 text-xs">
+      <span>Terdaftar: {status.routers?.length??0}</span>
+      <span>Lisensi valid: {Object.values(ids).filter(i=>good(i.status)).length}</span>
+      <span>Perlu diperiksa: {Math.max(0,(status.routers?.length??0)-Object.keys(ids).length)}</span>
+      <span>Lisensi tidak valid: {Object.values(ids).filter(i=>!good(i.status)).length}</span>
+    </div>
     {!status.routers?.length?<p className="text-sm text-muted-foreground">Belum ada MikroTik.</p>:<div className="grid gap-3 lg:grid-cols-2">
      {status.routers.map(router=>{const item=ids[router.id];return <div key={router.id} className="rounded-lg border border-border p-3 space-y-2 min-w-0">
        <div className="flex items-center justify-between gap-2 min-w-0"><h3 className="font-medium flex items-center gap-2 min-w-0"><Router className="w-4 h-4 shrink-0"/><span className="break-all">{router.name}</span></h3><Button variant="outline" size="sm" disabled={busy!==null} onClick={()=>identify(router.id)}>{busy===router.id?'Memeriksa…':'Periksa perangkat'}</Button></div>
-       {item?<div className="space-y-1 text-xs"><p>{item.identity.model} · {item.connection}</p><p className={good(item.status)?'text-green-600':'text-amber-500'}>{item.status}</p><p className="break-all">Device ID: {item.identity.deviceId}</p><p>License ID: {item.licenseId||'—'}</p><p>Masa berlaku: {item.expiresAt?formatDate(item.expiresAt):item.status==='Permanent'?'Permanen':'—'}</p></div>:<p className="text-xs text-muted-foreground">Identitas dan status belum diperiksa.</p>}
+       {item?<div className="space-y-1 text-xs"><p>{item.identity.model} · {item.connection}</p><p className={good(item.status)?'text-green-600':'text-amber-500'}>{stateLabel(item.status)}</p><p className="break-all">Device ID: {item.identity.deviceId}</p><p>License ID: {item.licenseId||'—'}</p><p>Masa berlaku: {item.expiresAt?formatDate(item.expiresAt):item.status==='Permanent'?'Permanen':'—'}{remainingDays(item.expiresAt)!==null?' · '+remainingDays(item.expiresAt)+' hari tersisa':''}</p></div>:<p className={ipErrors[router.id]?'text-xs text-red-500':'text-xs text-muted-foreground'}>{ipErrors[router.id]||'Identitas dan status belum diperiksa.'}</p>}
      </div>})}
     </div>}
    </section>
    <section className="ao-card p-4 space-y-3"><h2 className="font-semibold">Lisensi tersimpan</h2>
     {!status.licenses?.length?<p className="text-sm text-muted-foreground">Belum ada lisensi.</p>:<div className="space-y-2">{status.licenses.map(l=><div key={l.routerDeviceId||l.type} className="rounded-lg border border-border p-3 text-xs min-w-0">
-      <div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{l.type}</strong><span className={good(l.status)?'text-green-600':'text-amber-500'}>{l.status}</span></div>
+      <div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{l.type}</strong><span className={good(l.status)?'text-green-600':'text-amber-500'}>{stateLabel(l.status)}</span></div>
       <p className="break-all">License ID: {l.licenseId||'—'}</p>{l.routerDeviceId&&<p className="break-all">Device ID: {l.routerDeviceId}</p>}
-      <p>Terbit: {formatDate(l.issuedAt)} · Kedaluwarsa: {l.status==='Permanent'?'Permanen':formatDate(l.expiresAt)}</p>
+      <p>Terbit: {formatDate(l.issuedAt)} · Kedaluwarsa: {l.status==='Permanent'?'Permanen':formatDate(l.expiresAt)}{remainingDays(l.expiresAt)!==null?' · '+remainingDays(l.expiresAt)+' hari tersisa':''}</p>
     </div>)}</div>}
+   </section>
+   <section className="ao-card p-4 space-y-3"><h2 className="font-semibold">Riwayat lisensi</h2>
+    {!status.history?.length?<p className="text-sm text-muted-foreground">Belum ada riwayat tindakan lisensi.</p>:<div className="space-y-2">
+     {status.history.map((event,i)=><div key={event.at+'-'+i} className="rounded-lg border border-border p-3 text-xs">
+      <p className="font-medium">{event.action} · {event.type||'lisensi'}</p>
+      <p>{formatDate(event.at)}</p>
+      {event.licenseId&&<p className="break-all">License ID: {event.licenseId}</p>}
+      {event.routerDeviceId&&<p className="break-all">Device ID: {event.routerDeviceId}</p>}
+     </div>)}
+    </div>}
    </section>
   </>}
  </div></FontWrapper>
 }
+

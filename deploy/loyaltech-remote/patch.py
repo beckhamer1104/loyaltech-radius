@@ -42,6 +42,7 @@ def auth(s):
     return replace(s,'req: nextRequest,','req: nextRequest,\n      cookieName: "__Secure-salfanet.session-token",')
 edit('src/server/auth/config.ts',auth)
 def middleware(s):
+    s=replace(s,"new URL('/activate', req.url)","new URL('/salfanet/activate', '"+origin+"')")
     s=replace(s,"new URL('/admin/login?error=config', req.url)","new URL('/salfanet/admin/login?error=config', '"+origin+"')")
     s=replace(s,"new URL('/admin/login', req.url)","new URL('/salfanet/admin/login', '"+origin+"')")
     s=replace(s,'getToken({ req, secret })','getToken({ req, secret, cookieName: "__Secure-salfanet.session-token" })')
@@ -95,3 +96,4 @@ s=p.read_text(); s=re.sub(r"(\bname:\s*['\x22])(?!salfanet-remote:)([^'\x22]+)([
 # Disable SW response from the frontend as defense in depth.
 (front/'public/sw.js').write_text("/* Disabled for shared-origin remote admin build. */\n")
 print('Patched frontend copy; path/storage edits in',count,'files')
+

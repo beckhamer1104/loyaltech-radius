@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { isAdminEntryPath, readActivationState } from '@/lib/license/activation-policy.mjs';
 
 /**
  * Route protection middleware.
@@ -41,7 +42,14 @@ export async function middleware(req: NextRequest) {
   if (pathname.includes('.')) return NextResponse.next();
 
   // ─── Auth for /admin/* routes ───────────────────────────────────────
-  if (!pathname.startsWith('/admin')) return NextResponse.next();
+  if (!isAdminEntryPath(pathname)) return NextResponse.next();
+  // Resolve against the trusted server-side backend configuration, never browser headers.
+  const activationState = await readActivationState({
+    backendUrl: process.env.SERVER_API_URL || process.env.BACKEND_URL || 'http://127.0.0.1:3001',
+  });
+  if (activationState !== 'active') {
+    return NextResponse.redirect(new URL('/activate', req.url));
+  }
   if (isPublic(pathname)) return NextResponse.next();
 
   const secret = process.env.NEXTAUTH_SECRET ||
@@ -69,3 +77,4 @@ export const config = {
     '/((?!api/|_next/|favicon\\.ico|.*\\.).*)',
   ],
 };
+

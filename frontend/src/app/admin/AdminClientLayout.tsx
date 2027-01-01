@@ -368,6 +368,7 @@ const menuGroups: MenuGroup[] = [
         icon: <Settings className="w-4 h-4" />,
         requiredPermission: 'settings.view',
         children: [
+          { titleKey: 'Lisensi', href: '/admin/settings/license', requiredPermission: 'loyaltech.license.manage' },
           { titleKey: 'nav.company', href: '/admin/settings/company', requiredPermission: 'settings.company' },
           { titleKey: 'nav.footerSettings', href: '/admin/settings/footer', requiredPermission: 'settings.company' },
           { titleKey: 'nav.promoBanner', href: '/admin/settings/promo-banner', requiredPermission: 'settings.company' },
@@ -917,7 +918,10 @@ function AdminLayoutContent({
       apiAdmin<{ success: boolean; permissions: string[] }>(`/api/admin/users/${userId}/permissions`)
         .then((data) => {
           if (data.success) {
-            setUserPermissions(data.permissions);
+            const permissions = data.permissions.filter(p => p !== 'loyaltech.license.manage');
+            // Presentation-only menu marker; API independently enforces Super Admin.
+            if (session?.user?.role === 'SUPER_ADMIN') permissions.push('loyaltech.license.manage');
+            setUserPermissions(permissions);
           }
         })
         .catch(console.error);
@@ -1482,3 +1486,4 @@ export default function AdminLayout({
     </CyberToastProvider>
   );
 }
+

@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/server/middleware/api-auth';
-const RouterOSAPI = require('node-routeros').RouterOSAPI;
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { prisma } from '@/server/db/client';
 
 export async function POST(request: NextRequest) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requirePermission } from '@/server/middleware/api-auth';
 import { prisma } from '@/server/db/client';
-import { RouterOSAPI } from 'node-routeros';
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros';
 import { getMikrotikProfileName, managePppSecret } from '@/server/services/mikrotik/ppp-secret.service';
 
 export const dynamic = 'force-dynamic';

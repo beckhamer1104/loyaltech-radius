@@ -1,5 +1,5 @@
 import 'server-only'
-import { RouterOSAPI } from 'node-routeros'
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros'
 import { isUsedOnRouter, parseSaleLine } from './hotspot-voucher-status'
 import { prisma } from '@/server/db/client'
 import { nowWIB } from '@/lib/timezone'

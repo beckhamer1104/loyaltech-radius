@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, randomUUID } from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, symlinkSync, chmodSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, symlinkSync, chmodSync, readdirSync, cpSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { LicenseStore, verifyLicense, keyIdForKey, makeServerMachineId, makeRouterDeviceId } from '../src/server/services/license/core.mjs';
@@ -137,4 +137,37 @@ test('Clock rollback detected; future issue rejected; corrupted private file not
   assert.throws(()=>store.assertRouter(router),code('STORAGE'));
   rmSync(file);symlinkSync('/etc/machine-id',file);
   assert.throws(()=>store.assertRouter(router));
+});
+
+
+test('Private backup restores entitlement on the same installation, never on another machine',t=>{
+  const {store,dir,newToken}=lab(t);
+  const router=makeRouterDeviceId('routerboard','BACKUP12');
+  store.importToken(newToken({type:'router',routerDeviceId:router}));
+  const parent=mkdtempSync(path.join(tmpdir(),'lt-restore-test-'));
+  t.after(()=>rmSync(parent,{recursive:true,force:true}));
+  const restored=path.join(parent,'restored');
+  cpSync(dir,restored,{recursive:true,preserveTimestamps:true});
+  assert.equal(statSync(restored).mode&0o777,0o700);
+  assert.equal(statSync(path.join(restored,'router-'+router+'.lt')).mode&0o777,0o600);
+  const same=new LicenseStore({dir:restored,publicKeys:keys,machineIdSource:()=>MACHINE,now:()=>CREATED});
+  assert.equal(same.machineId,store.machineId);
+  assert.equal(same.assertRouter(router).routerDeviceId,router);
+  const other=new LicenseStore({dir:restored,publicKeys:keys,machineIdSource:()=> 'a'.repeat(32),now:()=>CREATED});
+  assert.throws(()=>other.assertRouter(router),code('MACHINE_MISMATCH'));
+});
+test('Audit history is metadata-only and excludes corrupt and symlinked files',t=>{
+  const {store,dir,newToken,setNow}=lab(t);
+  const router=makeRouterDeviceId('routerboard','HISTORY01');
+  store.importToken(newToken({type:'router',routerDeviceId:router}));
+  setNow(CREATED+2000);
+  const replacement=newToken({type:'router',routerDeviceId:router});
+  store.importToken(replacement);
+  writeFileSync(path.join(dir,'event-'+randomUUID()+'.json'),'not JSON',{mode:0o600});
+  symlinkSync('/etc/machine-id',path.join(dir,'event-'+randomUUID()+'.json'));
+  const entries=store.history();
+  assert.deepEqual(entries.map(e=>e.action),['renew','activate']);
+  for(const entry of entries) assert.deepEqual(Object.keys(entry).sort(),['action','at','licenseId','routerDeviceId','type']);
+  assert.equal(JSON.stringify(entries).includes(replacement),false);
+  assert.equal(JSON.stringify(entries).includes('test-customer'),false);
 });

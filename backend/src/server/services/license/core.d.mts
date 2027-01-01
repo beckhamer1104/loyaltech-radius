@@ -14,6 +14,7 @@ export class LicenseStore {
  configured():boolean;
  checkClock():number;
  list():{machineId:string;configured:boolean;active:boolean;owner:boolean;licenses:LicenseMetadata[]};
+ history():{at:string;action:'activate'|'renew';licenseId:string;type:LicenseType;routerDeviceId:string|null}[];
  importToken(token:string,options?:{bootstrap?:boolean}):LicenseMetadata;
  requireOwner():LicensePayload;
  assertRouter(routerId:string):LicensePayload;

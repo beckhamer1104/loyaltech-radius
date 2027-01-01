@@ -1,5 +1,5 @@
 import 'server-only'
-import { RouterOSAPI } from 'node-routeros'
+import { RouterOSAPI } from '@/server/services/license/guarded-routeros'
 
 export interface MikroTikConfig {
   host: string
