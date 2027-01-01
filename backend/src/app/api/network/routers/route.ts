@@ -1,11 +1,12 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { reloadFreeRadius } from '@/server/services/radius/freeradius.service';
 import { logActivity } from '@/server/services/activity-log.service';
 import { requireAnyPermission, requirePermission } from '@/server/middleware/api-auth';
 import { hasPermission, isSuperAdmin } from '@/server/auth/permissions';
 import crypto from 'crypto';
 import os from 'os';
-const RouterOSAPI = require('node-routeros').RouterOSAPI;
+import { assertRouterLicense } from '@/server/services/license/router-device';
+import { licenseError } from '@/server/services/license/http';
 import { prisma } from '@/server/db/client';
 import { cacheAside, invalidateKey, CACHE_KEYS, CACHE_TTL } from '@/server/cache/redis';
 
@@ -179,29 +180,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Test connection to MikroTik (skip for gateway/other type AND skip when vpnClientId is set)
-    if (isMikrotik && !vpnClientId) {
-      try {
-        const conn = new RouterOSAPI({
-          host: ipAddress,
-          user: username,
-          password: password,
-          port: portInt,
-          timeout: 5,
-          tls: false,
-        });
-
-        await conn.connect();
-      
-        const _identity = await conn.write('/system/identity/print');
-        
-        conn.close();
-      } catch (apiError: any) {
-        return NextResponse.json(
-          { error: `Failed to connect to router: ${apiError.message}` },
-          { status: 400 }
-        );
-      }
+    // A customer needs a signed entitlement for the live physical router before
+    // registration. VPN connectivity is not an authorization exception.
+    if (isMikrotik) {
+      try { await assertRouterLicense({ipAddress,username,password,port:portInt}); }
+      catch (error) { return licenseError(error); }
     }
 
     const router = await prisma.router.create({
@@ -291,30 +274,17 @@ export async function PUT(request: NextRequest) {
     const effectiveType = type || currentRouter.type;
     const isMikrotik = effectiveType !== 'gateway' && effectiveType !== 'other';
 
-    // Test connection only for MikroTik routers with changed credentials
-    const effectiveVpnClientId = vpnClientId !== undefined ? vpnClientId : currentRouter.vpnClientId
-    if (isMikrotik && !effectiveVpnClientId && (username || password || port)) {
+    // Permit disabling a router even if disconnected/expired (no operational access).
+    // Every enabled MikroTik update requires a live identity and its entitlement.
+    if (isMikrotik && (isActive !== false || authMode || ipAddress || username !== undefined || password !== undefined || port || type)) {
       try {
-        const conn = new RouterOSAPI({
-          host: ipAddress || currentRouter.ipAddress,
-          user: username || currentRouter.username || '',
-          password: password || currentRouter.password || '',
-          port: port || currentRouter.port || 8728,
-          timeout: 5,
-          tls: false,
+        await assertRouterLicense({
+          ipAddress:ipAddress || currentRouter.ipAddress,
+          username:username !== undefined ? username : currentRouter.username,
+          password:password !== undefined ? password : currentRouter.password,
+          port:port ? Number(port) : currentRouter.port || 8728,
         });
-
-        await conn.connect();
-        conn.close();
-      } catch (connError: any) {
-        return NextResponse.json(
-          { 
-            error: 'Failed to connect with new credentials', 
-            details: connError.message 
-          },
-          { status: 400 }
-        );
-      }
+      } catch(error) { return licenseError(error); }
     }
 
     const router = await prisma.router.update({

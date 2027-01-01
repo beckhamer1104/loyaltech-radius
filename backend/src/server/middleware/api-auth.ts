@@ -4,6 +4,8 @@ import { authOptions } from '@/server/auth/config';
 import { hasPermission, hasAnyPermission, isSuperAdmin } from '@/server/auth/permissions';
 import { prisma } from '@/server/db/client';
 import { NextResponse } from 'next/server';
+import { licenseStore } from '@/server/services/license/store';
+import { licenseError, result } from '@/server/services/license/http';
 
 // Type definitions for auth check results
 type AuthorizedResult = {
@@ -45,7 +47,7 @@ export async function getActiveSession(): Promise<Session | null> {
 /**
  * Check if user is authenticated
  */
-export async function checkAuth(): Promise<AuthCheckResult> {
+export async function checkAuth(options: { licenseRecovery?: true } = {}): Promise<AuthCheckResult> {
   const session = await getActiveSession();
   
   if (!session || !session.user) {
@@ -56,6 +58,18 @@ export async function checkAuth(): Promise<AuthCheckResult> {
         { status: 401 }
       ),
     };
+  }
+
+  // Recovery endpoints still require a live admin session and Super Admin permission.
+  // Never derive this exception from an HTTP parameter or header.
+  if (!options.licenseRecovery) {
+    try {
+      if (!licenseStore.list().active) {
+        return { authorized:false, response:result({success:false,code:'LICENSE_REQUIRED',error:'Aktivasi lisensi diperlukan.'},403) };
+      }
+    } catch (error) {
+      return { authorized:false, response:licenseError(error) };
+    }
   }
 
   return {

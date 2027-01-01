@@ -58,6 +58,18 @@ jobs:
         run: |
           node --input-type=module -e 'import {keyIdForKey} from "./backend/src/server/services/license/core.mjs"; import {readFileSync} from "node:fs"; const k=JSON.parse(readFileSync("./backend/src/server/services/license/trusted-keys.json","utf8")); if(Object.keys(k).length!==1 || Object.entries(k).some(([id,pem])=>keyIdForKey(pem)!==id)) process.exit(1)'
           ! grep -R -E -- "-----BEGIN ([A-Z]+ )?PRIVATE KEY-----" backend/src/server/services/license
+      - name: Inventory router and alternate authentication coverage
+        run: |
+          python3 deploy/v46/audit-license-coverage.py > "$RUNNER_TEMP/license-coverage.json"
+          bash -n deploy/v46/candidate-preflight.sh
+          bash deploy/v46/candidate-preflight.sh --help
+          if bash deploy/v46/candidate-preflight.sh activate; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loyaltech-v46-license-coverage-${{ github.sha }}
+          path: ${{ runner.temp }}/license-coverage.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Build backend
         working-directory: backend
         run: |

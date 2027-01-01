@@ -7,7 +7,7 @@ import { result,licenseError } from '@/server/services/license/http';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 export async function GET(){
-  const auth=await checkAuth();
+  const auth=await checkAuth({licenseRecovery:true});
   if(!auth.authorized)return auth.response;
   if(!await isSuperAdmin(auth.userId))return result({error:'Akses Super Admin diperlukan.'},403);
   try{
