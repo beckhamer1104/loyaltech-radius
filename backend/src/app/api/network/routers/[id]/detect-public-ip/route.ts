@@ -28,13 +28,13 @@ export async function POST(
     }
 
     // Connect to MikroTik
+    if (!router.username || router.password == null) throw new Error('Kredensial API MikroTik belum lengkap.');
     const conn = new RouterOSAPI({
       host: router.ipAddress,
       user: router.username,
       password: router.password,
       port: router.port || 8728,
       timeout: 10,
-      tls: false,
     });
 
     await conn.connect();

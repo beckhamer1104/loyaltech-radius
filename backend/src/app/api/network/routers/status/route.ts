@@ -28,13 +28,13 @@ export async function POST(request: NextRequest) {
     await Promise.all(
       routers.map(async (router) => {
         try {
+          if (!router.username || router.password == null) throw new Error('Kredensial API MikroTik belum lengkap.');
           const conn = new RouterOSAPI({
             host: router.ipAddress,
             user: router.username,
             password: router.password,
             port: router.port || 8728,
             timeout: 5,
-            tls: false,
           });
           // node-routeros can emit a raw EventEmitter 'error' outside the
           // promise chain (timeouts, malformed replies) — unhandled, that
