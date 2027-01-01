@@ -147,6 +147,9 @@ test('Private backup restores entitlement on the same installation, never on ano
   const parent=mkdtempSync(path.join(tmpdir(),'lt-restore-test-'));
   t.after(()=>rmSync(parent,{recursive:true,force:true}));
   const restored=path.join(parent,'restored');
+  // cpSync does not promise to preserve the source directory mode.
+  // A protected restore must create the destination as private before copying.
+  mkdirSync(restored,{mode:0o700});
   cpSync(dir,restored,{recursive:true,preserveTimestamps:true});
   assert.equal(statSync(restored).mode&0o777,0o700);
   assert.equal(statSync(path.join(restored,'router-'+router+'.lt')).mode&0o777,0o600);

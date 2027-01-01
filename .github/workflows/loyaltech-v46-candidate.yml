@@ -113,6 +113,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/release-stage"/{frontend,backend,remote}
           mv frontend/.next "$RUNNER_TEMP/release-stage/frontend/.next"
+          python3 deploy/v46/repair-standalone.py backend/.next "$PWD" | tee "$RUNNER_TEMP/v46-review/standalone-repair.txt"
           mv backend/.next "$RUNNER_TEMP/release-stage/backend/.next"
       - name: Apply isolated remote frontend patch
         run: python3 deploy/loyaltech-remote/patch.py "$PWD"
