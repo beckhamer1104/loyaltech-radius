@@ -60,6 +60,8 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.8A | **LAB PASS preflight** | Native company isolation enabled, zero grace, DUE_DATE postpaid mode. Test customer active with auto-isolation disabled, no other eligible active users. Original paid invoice and income transaction preserved, no unpaid invoice; no notification providers, payment gateways or customer push registrations; no scheduled/running external tasks or relevant running cron. Normal RADIUS group and no accounting session. Private DB backup validated, services healthy, production version unchanged. No new invoice or cron executed. |
 
+| 19E.8B | **LAB PASS** | Native invoice creation HTTP 201; native invoice_status_update cron recorded success. Readback confirms exactly one new overdue IDR 9,999 invoice (past due, unpaid) and preserved original paid invoice/single income transaction. Test customer remains active, auto-isolation disabled, DUE_DATE policy, unchanged expiry and normal RADIUS group. No new payment or manual DB modification; production commit unchanged. Automatic isolation has not yet been executed or qualified. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
