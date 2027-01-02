@@ -50,6 +50,8 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.7G.2 | Pass (API, database and CHR readback) | Native manual cash simulation HTTP 200; test invoice PAID, customer active, no remaining unpaid invoice; exactly one IDR 9,999 income transaction in PPPoE payment category; original RADIUS group restored, isolir membership removed, original local PPP secret/profile enabled and 1M/2M configured rate restored without manual edits. Existing expiry preserved (early postpaid settlement); transaction reference has duplicated INV prefix, cosmetic/data-format review remains. Actual post-payment reconnection and online automatic disconnect not yet tested. No real funds or active payment/notification providers. Production version and container configuration unchanged per readback. |
 
+| 19E.7G.3 (first readback) | Partial / retest required | Enabled normal PPP secret verified. Live session absent at router readback; no connection attempt evidenced. Not a confirmed payment recovery failure or authentication rejection. Establish an isolated client before live address/pool/queue checks. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
