@@ -72,7 +72,7 @@ Original recovered outline: 19A License Guard unit tests, 19B CHR lab, 19C ident
 | 19E.7F.1–19E.7F.3 | Native isolation portal and invoice: restricted live portal proxy test and invoice creation LAB PASS. IP lookup and loopback payment URL unresolved, no real gateway transaction. |
 | 19E.7G.1 | LAB PASS payment safety preflight and lab database backup. |
 | 19E.7G.2 | **LAB PASS** native manual offline customer settlement: invoice PAID, one IDR 9,999 income transaction, customer active, no unpaid invoice, RADIUS and local PPP secret restored, configured 1M/2M restored; prior expiry preserved for this early postpaid test; transaction reference duplicated INV prefix (review). No actual transfer of funds; no manual database or PPP secret changes. Production baseline and CT config matched operator readback. |
-| 19E.7G.3 | PENDING: real normal PPPoE reconnection after payment, normal pool and queue, cleanup. |
+| 19E.7G.3 | PARTIAL / RETEST REQUIRED: CHR readback verified normal enabled PPP secret; live session was absent when checked (Customer not connected). No evidence of a failed PPP authentication attempt or failed payment recovery. Establish a fresh isolated PPP client and check while connected, then verify cleanup. |
 | 19E.8 | PENDING: automatic overdue isolation and recovery, intended fixture and notification safety. |
 | 19E.9 | PENDING: final Stage 19E regression/cleanup. |
 | 19F | PENDING: second device entitlement and per-device isolation from first device; do not reuse production equipment without approval. |
