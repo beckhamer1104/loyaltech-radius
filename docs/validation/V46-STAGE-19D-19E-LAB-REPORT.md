@@ -66,11 +66,13 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.8D | **LAB PASS API and router readback; PARTIAL live kick qualification** | Native pppoe_auto_isolir cron HTTP 200 returned total 1, isolated 1, errors 0; customer status isolated, expiry unchanged. CHR verified enabled local PPP secret using isolir, configured 64k/64k profile, zero active session and dynamic queue, empty normal pool and preserved Hotspot. Operator supplied no immediately pre-cron online session ID/timestamp or positive native kick log; post-cron absence alone does not establish forced disconnection versus timeout/offline. Native reconnect and payment recovery remain pending. No manual disconnect, manual PPP secret change, or payment reported. PWA icon dimension warning remains. |
 
+| 19E.8D.1 | **Audit complete / live kick not qualified** | Native cron history success, duration ~1.48 seconds; backend explicitly logged zero PPPoE sessions kicked. Isolated state, enabled auto-isolation, DUE_DATE and unchanged expiry; exactly one isolir RADIUS group; original paid and newer overdue invoices preserved, lab services healthy and production commit unchanged. No pre-cron active-session proof supplied; zero kick count does not demonstrate a defect or live forced disconnect. Retest with a synchronized confirmed online session in a controlled lab fixture. No DB modification or cron replay during audit. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
 - 19E.7G.3B completed for real local PPPoE reconnection after offline payment; online forced disconnect/recovery is not yet qualified. Single income record verified at 19E.7G.2.
-- 19E.8C–8D: native automatic overdue isolation API and router configuration qualified; collect positive kick evidence or synchronized pre/post live session readbacks before certifying online disconnect. Isolated reconnect and overdue payment recovery remain pending.
+- 19E.8C–8D: native automatic overdue isolation API and router configuration qualified; 19E.8D.1 recorded zero kicks; obtain a positive kick count and synchronized pre/post live session evidence before certifying online disconnect. Isolated reconnect and overdue payment recovery remain pending.
 - 19E.9: final isolation, regression and cleanup audit.
 - Resolve client-reachable payment links and native IP-based portal lookup without exposing admin APIs or another customer's private data. Temporary proxy results do not certify the production security model.
 - Qualify automatic interim accounting without temporary attribute, full 2 Mbps download with suitable CHR license, IPv6/DNS isolation, browser portal rendering, native notifications in safe sandbox, and real payment gateway behavior only in an authorized test environment.
