@@ -58,6 +58,8 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.7G.3B | **LAB PASS** | Corrected temporary VLAN parent to CT lab Ethernet; matches previously successful interface path. Discovery returned expected CHR service/MAC, local PPPoE auth successful, normal pool assignment, gateway ping 3/3, 0% loss, no default route. Winbox verified active customer, dynamic 1M/2M queue, normal pool allocated, empty isolation pool, running dynamic PPP interface and preserved Hotspot. Credential and temporary network cleaned; exit 0, production version/config unchanged. No changes to source or permanent router configuration. |
 
+| 19E.8A | **LAB PASS preflight** | Native company isolation enabled, zero grace, DUE_DATE postpaid mode. Test customer active with auto-isolation disabled, no other eligible active users. Original paid invoice and income transaction preserved, no unpaid invoice; no notification providers, payment gateways or customer push registrations; no scheduled/running external tasks or relevant running cron. Normal RADIUS group and no accounting session. Private DB backup validated, services healthy, production version unchanged. No new invoice or cron executed. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
