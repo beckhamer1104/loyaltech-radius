@@ -52,6 +52,8 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.7G.3 (first readback) | Partial / retest required | Enabled normal PPP secret verified. Live session absent at router readback; no connection attempt evidenced. Not a confirmed payment recovery failure or authentication rejection. Establish an isolated client before live address/pool/queue checks. |
 
+| 19E.7G.3 REV.2 | Retest failed to establish IP | Paid customer, original RADIUS group, private client/credential and isolated network checks passed; PPP client did not receive IPv4 within 30 seconds. No interactive ENTER prompt because connection prerequisite failed. Automatic credential/network cleanup and production baseline checks passed. Root cause pending private log/discovery diagnosis; no payment replay or router changes. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
