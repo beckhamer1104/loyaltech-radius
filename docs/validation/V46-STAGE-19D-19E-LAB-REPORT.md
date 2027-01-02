@@ -56,10 +56,12 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.7G.3A | Diagnostic complete | Private PPP log: one discovery timeout and failure, no established session, PAP/CHAP failure, LCP/IPCP timeout or assigned address. CHR PPPoE server and VLAN running; enabled local normal profile, no caller restriction, pool unused. Host attachment differed from earlier successful client; verify container Ethernet parent and test discovery before reconnect. Paid invoice, active customer, normal group, service health, cleanup and production version verified. No config changes. |
 
+| 19E.7G.3B | **LAB PASS** | Corrected temporary VLAN parent to CT lab Ethernet; matches previously successful interface path. Discovery returned expected CHR service/MAC, local PPPoE auth successful, normal pool assignment, gateway ping 3/3, 0% loss, no default route. Winbox verified active customer, dynamic 1M/2M queue, normal pool allocated, empty isolation pool, running dynamic PPP interface and preserved Hotspot. Credential and temporary network cleaned; exit 0, production version/config unchanged. No changes to source or permanent router configuration. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
-- 19E.7G.3: verify real normal PPPoE reconnection, expected address pool and dynamic queue, no duplicate financial record. Online forced disconnect/recovery is not yet qualified.
+- 19E.7G.3B completed for real local PPPoE reconnection after offline payment; online forced disconnect/recovery is not yet qualified. Single income record verified at 19E.7G.2.
 - 19E.8: native automatic overdue isolation and recovery, with controlled fixture and notification safety.
 - 19E.9: final isolation, regression and cleanup audit.
 - Resolve client-reachable payment links and native IP-based portal lookup without exposing admin APIs or another customer's private data. Temporary proxy results do not certify the production security model.
