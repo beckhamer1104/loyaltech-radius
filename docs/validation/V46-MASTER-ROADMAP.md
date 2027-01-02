@@ -1,6 +1,6 @@
 # LoyalTech RADIUS V4.6 Commercial Edition — Master Roadmap & Validation Register
 
-Last checkpoint: 2027-01-02, Stage 19E.7G.2.
+Last checkpoint: 2027-01-02, Stage 19E.7G.3B.
 Candidate reference: `8a27ef74fbacd2e95b12450ae5de4364ff7b4381`; production baseline: `d48d244dd24869635c93bfa4bca53875a8089896` (V4.5.1).
 **Release gate: CLOSED.** Documentation only; no production deployment, schema migration, source change or release publication is authorized by this record.
 
@@ -72,7 +72,7 @@ Original recovered outline: 19A License Guard unit tests, 19B CHR lab, 19C ident
 | 19E.7F.1–19E.7F.3 | Native isolation portal and invoice: restricted live portal proxy test and invoice creation LAB PASS. IP lookup and loopback payment URL unresolved, no real gateway transaction. |
 | 19E.7G.1 | LAB PASS payment safety preflight and lab database backup. |
 | 19E.7G.2 | **LAB PASS** native manual offline customer settlement: invoice PAID, one IDR 9,999 income transaction, customer active, no unpaid invoice, RADIUS and local PPP secret restored, configured 1M/2M restored; prior expiry preserved for this early postpaid test; transaction reference duplicated INV prefix (review). No actual transfer of funds; no manual database or PPP secret changes. Production baseline and CT config matched operator readback. |
-| 19E.7G.3 | PARTIAL / RETEST REQUIRED: CHR readback verified normal enabled PPP secret; live session was absent when checked (Customer not connected). REV.2 initiated isolated PPP client with verified paid customer, restored RADIUS group and private credentials; no assigned IPv4 within 30 seconds, exit 1, namespace/credential cleanup and production baseline checks passed. Stage 19E.7G.3A classified one PPPoE discovery/PADO timeout and one discovery failure, zero sessions, authentication failures or assigned addresses. CHR server/VLAN running, normal enabled secret and unused pool verified. Client attachment differed from prior successful tests; retest via the verified lab container Ethernet parent, with discovery gate before login. No permanent network change. No confirmed payment failure. |
+| 19E.7G.3 / 3B | **LAB PASS**: corrected test VLAN parent to verified CT lab Ethernet, matching prior successful path. Real PPPoE discovery/expected CHR MAC, authentication, normal pool address, gateway ping 3/3 (0% loss), dynamic 1M/2M queue and running interface verified; isolation pool empty and Hotspot preserved. Temporary network/credential removed, exit 0, production baseline/config unchanged per operator. Actual full throughput and online forced disconnect remain separate gates. Initial offline check and discovery timeout documented below. |
 | 19E.8 | PENDING: automatic overdue isolation and recovery, intended fixture and notification safety. |
 | 19E.9 | PENDING: final Stage 19E regression/cleanup. |
 | 19F | PENDING: second device entitlement and per-device isolation from first device; do not reuse production equipment without approval. |
