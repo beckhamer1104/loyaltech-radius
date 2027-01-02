@@ -1,6 +1,6 @@
 # LoyalTech RADIUS V4.6 Commercial Edition — Master Roadmap & Validation Register
 
-Last checkpoint: 2027-01-02, Stage 19E.7G.3B.
+Last checkpoint: 2027-01-02, Stage 19E.8A.
 Candidate reference: `8a27ef74fbacd2e95b12450ae5de4364ff7b4381`; production baseline: `d48d244dd24869635c93bfa4bca53875a8089896` (V4.5.1).
 **Release gate: CLOSED.** Documentation only; no production deployment, schema migration, source change or release publication is authorized by this record.
 
@@ -73,7 +73,8 @@ Original recovered outline: 19A License Guard unit tests, 19B CHR lab, 19C ident
 | 19E.7G.1 | LAB PASS payment safety preflight and lab database backup. |
 | 19E.7G.2 | **LAB PASS** native manual offline customer settlement: invoice PAID, one IDR 9,999 income transaction, customer active, no unpaid invoice, RADIUS and local PPP secret restored, configured 1M/2M restored; prior expiry preserved for this early postpaid test; transaction reference duplicated INV prefix (review). No actual transfer of funds; no manual database or PPP secret changes. Production baseline and CT config matched operator readback. |
 | 19E.7G.3 / 3B | **LAB PASS**: corrected test VLAN parent to verified CT lab Ethernet, matching prior successful path. Real PPPoE discovery/expected CHR MAC, authentication, normal pool address, gateway ping 3/3 (0% loss), dynamic 1M/2M queue and running interface verified; isolation pool empty and Hotspot preserved. Temporary network/credential removed, exit 0, production baseline/config unchanged per operator. Actual full throughput and online forced disconnect remain separate gates. Initial offline check and discovery timeout documented below. |
-| 19E.8 | PENDING: automatic overdue isolation and recovery, intended fixture and notification safety. |
+| 19E.8A | **LAB PASS (preflight)**: native isolation enabled, zero-day grace, DUE_DATE postpaid mode, test customer active with auto-isolation disabled; existing paid invoice and single income transaction preserved, no unpaid invoice or other eligible active customer. No notification/payment providers, customer push tokens, scheduled/processing tasks or running relevant cron jobs; normal RADIUS group and no open accounting session. Backup verified, all lab services healthy, production version unchanged. |
+| 19E.8B–8F | PENDING: create unique overdue lab invoice via native API, qualify invoice status cron, enable auto-isolation for exact fixture, online disconnect/isolated reconnect, payment recovery. |
 | 19E.9 | PENDING: final Stage 19E regression/cleanup. |
 | 19F | PENDING: second device entitlement and per-device isolation from first device; do not reuse production equipment without approval. |
 
