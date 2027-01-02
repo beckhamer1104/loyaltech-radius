@@ -1,6 +1,6 @@
 # LoyalTech RADIUS V4.6 Commercial Edition — Master Roadmap & Validation Register
 
-Last checkpoint: 2027-01-02, Stage 19E.8D (API/router readback; online kick evidence pending).
+Last checkpoint: 2027-01-02, Stage 19E.8D.1 (native kick audit; online kick remains unqualified).
 Candidate reference: `8a27ef74fbacd2e95b12450ae5de4364ff7b4381`; production baseline: `d48d244dd24869635c93bfa4bca53875a8089896` (V4.5.1).
 **Release gate: CLOSED.** Documentation only; no production deployment, schema migration, source change or release publication is authorized by this record.
 
@@ -77,6 +77,7 @@ Original recovered outline: 19A License Guard unit tests, 19B CHR lab, 19C ident
 | 19E.8B | **LAB PASS**: native invoice creation and invoice-status cron classified one new IDR 9,999 test invoice OVERDUE; prior PAID invoice and original income transaction preserved. Customer remains active with auto-isolation disabled and normal RADIUS group; expiry unchanged. Cron history success and production version unchanged. No new payment. |
 | 19E.8C | **LAB PASS**: exclusive fixture, overdue invoice, notification safety, no running jobs, normal group, verified database backup and healthy services. Native customer PUT enabled auto-isolation without changing status or expiry; production baseline verified at preflight. |
 | 19E.8D | **LAB PASS (native auto-isolation and router configuration); PARTIAL (live disconnect evidence)**: native cron HTTP 200, total 1, isolated 1, errors 0; customer isolated with expiry unchanged. Enabled local PPP secret switched to isolir, configured 64k/64k, no active customer session or dynamic queue at readback, normal pool empty and Hotspot preserved. Pre-cron online session/timing or positive kick count not supplied; cannot certify forced live disconnection from empty post-cron state alone. |
+| 19E.8D.1 | **AUDIT PASS / LIVE KICK NOT QUALIFIED**: successful native cron completed in ~1.48 s; backend explicitly logged zero PPPoE sessions kicked. Customer remains isolated, auto-isolation enabled, DUE_DATE, expiry preserved; one isolir RADIUS group, previous paid and new overdue invoices preserved, services healthy and production commit unchanged. No evidence of an active session immediately before cron, so zero kicks neither establishes live disconnect nor proves a native defect. A controlled online retest is required; do not replay the completed job merely to obtain a positive count. |
 | 19E.8E–8F | PENDING: isolated reconnect after automatic isolation and recovery after overdue payment. |
 | 19E.9 | PENDING: final Stage 19E regression/cleanup. |
 | 19F | PENDING: second device entitlement and per-device isolation from first device; do not reuse production equipment without approval. |
