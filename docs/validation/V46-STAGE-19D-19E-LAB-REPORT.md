@@ -62,11 +62,15 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 
 | 19E.8B | **LAB PASS** | Native invoice creation HTTP 201; native invoice_status_update cron recorded success. Readback confirms exactly one new overdue IDR 9,999 invoice (past due, unpaid) and preserved original paid invoice/single income transaction. Test customer remains active, auto-isolation disabled, DUE_DATE policy, unchanged expiry and normal RADIUS group. No new payment or manual DB modification; production commit unchanged. Automatic isolation has not yet been executed or qualified. |
 
+| 19E.8C | **LAB PASS** | Host isolation preflight, exact active customer and overdue invoice, original paid invoice preserved, no other auto-isolation enabled active customer, no active payment gateway/push subscriptions, no scheduled or running external tasks or cron, original RADIUS group, verified private database backup and healthy application services. Native customer PUT HTTP 200 enabled auto-isolation; status remained active and expiry unchanged. Production baseline verified at preflight. |
+
+| 19E.8D | **LAB PASS API and router readback; PARTIAL live kick qualification** | Native pppoe_auto_isolir cron HTTP 200 returned total 1, isolated 1, errors 0; customer status isolated, expiry unchanged. CHR verified enabled local PPP secret using isolir, configured 64k/64k profile, zero active session and dynamic queue, empty normal pool and preserved Hotspot. Operator supplied no immediately pre-cron online session ID/timestamp or positive native kick log; post-cron absence alone does not establish forced disconnection versus timeout/offline. Native reconnect and payment recovery remain pending. No manual disconnect, manual PPP secret change, or payment reported. PWA icon dimension warning remains. |
+
 ## Remaining acceptance gates
 
 - 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
 - 19E.7G.3B completed for real local PPPoE reconnection after offline payment; online forced disconnect/recovery is not yet qualified. Single income record verified at 19E.7G.2.
-- 19E.8: native automatic overdue isolation and recovery, with controlled fixture and notification safety.
+- 19E.8C–8D: native automatic overdue isolation API and router configuration qualified; collect positive kick evidence or synchronized pre/post live session readbacks before certifying online disconnect. Isolated reconnect and overdue payment recovery remain pending.
 - 19E.9: final isolation, regression and cleanup audit.
 - Resolve client-reachable payment links and native IP-based portal lookup without exposing admin APIs or another customer's private data. Temporary proxy results do not certify the production security model.
 - Qualify automatic interim accounting without temporary attribute, full 2 Mbps download with suitable CHR license, IPv6/DNS isolation, browser portal rendering, native notifications in safe sandbox, and real payment gateway behavior only in an authorized test environment.
