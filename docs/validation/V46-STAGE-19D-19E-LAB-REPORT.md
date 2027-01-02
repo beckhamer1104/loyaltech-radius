@@ -48,9 +48,11 @@ The repository is public at the time of writing. Raw logs, credentials, payment 
 | 19E.7F.3 | Pass | Native invoice POST HTTP 201; one pending test invoice for IDR 9,999; native isolation portal shows exactly one unpaid invoice; customer remains isolated. Zero available payment gateways, no real payment. Generated payment link uses loopback, unresolved for clients. |
 | 19E.7G.1 | Pass preflight | Exact isolated customer and pending test invoice verified; no active WA/email/payment providers, collectors or customer/collector push registrations; no scheduled/running external jobs; no existing invoice income transaction, native PPPoE income category present; no open accounting; private DB backup verified; CHR local authentication and enabled isolir secret confirmed. |
 
+| 19E.7G.2 | Pass (API, database and CHR readback) | Native manual cash simulation HTTP 200; test invoice PAID, customer active, no remaining unpaid invoice; exactly one IDR 9,999 income transaction in PPPoE payment category; original RADIUS group restored, isolir membership removed, original local PPP secret/profile enabled and 1M/2M configured rate restored without manual edits. Existing expiry preserved (early postpaid settlement); transaction reference has duplicated INV prefix, cosmetic/data-format review remains. Actual post-payment reconnection and online automatic disconnect not yet tested. No real funds or active payment/notification providers. Production version and container configuration unchanged per readback. |
+
 ## Remaining acceptance gates
 
-- 19E.7G.2: native manual settlement of the test invoice only, no real funds, verify PAID, active customer, correct expiry policy, income booking and RADIUS/PPP secret restoration.
+- 19E.7G.2 completed for the offline, early-postpaid fixture. Additional expiry scenarios and online recovery remain unqualified.
 - 19E.7G.3: verify real normal PPPoE reconnection, expected address pool and dynamic queue, no duplicate financial record. Online forced disconnect/recovery is not yet qualified.
 - 19E.8: native automatic overdue isolation and recovery, with controlled fixture and notification safety.
 - 19E.9: final isolation, regression and cleanup audit.
